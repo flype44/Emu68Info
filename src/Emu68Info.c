@@ -1,0 +1,1460 @@
+/********************************************************************
+ * 
+ * Emu68Info.c: the options that read the Raspberry Pi through the
+ * VideoCore mailbox (MailBox.c) and the Emu68 DeviceTree
+ * 
+ ********************************************************************/
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#include <dos/dos.h>
+#include <exec/exec.h>
+#include <exec/types.h>
+#include <exec/memory.h>
+#include <exec/execbase.h>
+#include <exec/resident.h>
+#include <hardware/custom.h>
+
+#include <resources/devicetree.h>
+
+#include <proto/dos.h>
+#include <proto/exec.h>
+#include <proto/devicetree.h>
+
+#include "Main.h"
+#include "Core.h"
+#include "Assembly.h"
+#include "DeviceTree.h"
+#include "MailBox.h"
+#include "Emu68Info.h"
+
+extern struct ExecBase * SysBase;
+extern APTR DeviceTreeBase;
+
+STATIC UBYTE scratch1[PROPSTR_SIZE];
+STATIC UBYTE scratch2[PROPSTR_SIZE];
+
+/**********************************************************
+ ** 
+ ** PrintTitle()
+ ** 
+ **********************************************************/
+
+STATIC VOID PrintTitle(STRPTR s)
+{
+	printf("\n" ANSI_B "%s" ANSI_N "\n\n", s);
+}
+
+/**********************************************************
+ ** 
+ ** GetBootArgs()
+ ** 
+ **********************************************************/
+
+ULONG GetBootArgs(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	PrintTitle("Raspberry Pi DeviceTree BootArgs:");
+	
+	if (GetPropStr(scratch1, "/chosen", "bootargs"))
+	{
+		STRPTR a = scratch1;
+		STRPTR b = scratch1;
+		ULONG length = strlen(scratch1);
+
+		/* a space ends the last argument, and the string must still end after it */
+
+		if (length > PROPSTR_SIZE - 2)
+		{
+			length = PROPSTR_SIZE - 2;
+		}
+
+		scratch1[length] = ' ';
+		scratch1[length + 1] = '\0';
+
+		while (b = strstr(b, " "))
+		{
+			if ((b - a) > 0)
+			{
+				printf("%.*s\n", b - a, a);
+			}
+			
+			a = ++b;
+		}
+		
+		printf("\n");
+		
+		result = RETURN_OK;
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetBootTime()
+ ** 
+ **********************************************************/
+
+ULONG GetBootTime(VOID)
+{
+	APTR oldSysStack;
+	
+	ULONG a = 0, b = 0, c = 0;
+	
+	if (oldSysStack = SuperState())
+	{
+		/* The 64-bit counter is read in two halves: read the high one again,
+		   a carry from the low half between the two reads would add 2^32 ticks */
+
+		do
+		{
+			b = GetCntValHi();
+			a = GetCntValLo();
+		}
+		while (b != GetCntValHi());
+
+		c = GetCntFreq();
+
+		UserState(oldSysStack);
+	}
+
+	/* No frequency: no divisor (a task already in supervisor state gets no old stack) */
+
+	if (c == 0)
+	{
+		return (0);
+	}
+
+	return (Div64(a, b, c));
+}
+
+/**********************************************************
+ ** 
+ ** GetUpTime()
+ ** 
+ **********************************************************/
+
+ULONG GetUpTime(VOID)
+{
+	ULONG t = GetBootTime();
+	ULONG h = t / 3600;
+	ULONG m = (t % 3600) / 60;
+	ULONG s = t % 60;
+
+	printf("UpTime           : %ldh %ldm %lds (%ld secs)\n", 
+		h, m, s, t);
+	
+	return (RETURN_OK);
+}
+
+/**********************************************************
+ ** 
+ ** GetBoardId()
+ ** 
+ **********************************************************/
+
+ULONG GetBoardId(VOID)
+{
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	/* The revision comes from the mailbox, or from the DeviceTree without it */
+
+	{
+		ULONG revision;
+
+		if (mbox_get_board_revision(&revision))
+		{
+			// board type
+			return ((revision >> 4) & 0xff);
+		}
+	}
+
+	return (-1);
+}
+
+/**********************************************************
+ ** 
+ ** GetBoardRevision()
+ ** 
+ **********************************************************/
+
+ULONG GetBoardRevision(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	{
+		ULONG revision;
+
+		if (mbox_get_board_revision(&revision))
+		{
+			printf("%lx\n", revision & 0x00ffffff);
+			result = RETURN_OK;
+		}
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetCmdLine()
+ ** 
+ **********************************************************/
+
+ULONG GetCmdLine(VOID)
+{
+	PrintTitle("Raspberry Pi CMDLINE content:");
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	if (MailBox)
+	{
+		STRPTR s, a, b;
+		
+		if (!mbox_get_command_line(&s))
+		{
+			return (RETURN_WARN);
+		}
+
+		a = s;
+		b = s;
+		
+		s[strlen(s)] = ' ';
+		
+		while (b = strstr(b, " "))
+		{
+			if ((b - a) > 0)
+			{
+				printf("%.*s\n", b - a, a);
+			}
+			
+			a = ++b;
+		}
+		
+		printf("\n");
+	}
+	
+	return (RETURN_OK);
+}
+
+/**********************************************************
+ ** 
+ ** GetIdString()
+ ** 
+ **********************************************************/
+
+STATIC STRPTR SkipVerTag(STRPTR s)
+{
+	/* "$VER: Emu68 1.1.0-beta.2 ...": the tag and the blanks after it are not the id */
+
+	if (s[0] == '$' && s[1] == 'V' && s[2] == 'E' && s[3] == 'R' && s[4] == ':')
+	{
+		s += 5;
+
+		while (*s == ' ')
+		{
+			s++;
+		}
+	}
+
+	return (s);
+}
+
+ULONG GetIdString(VOID)
+{
+	ULONG result = RETURN_WARN;
+
+	if (GetPropStr(scratch1, "/emu68", "idstring"))
+	{
+		printf("%s\n", SkipVerTag(scratch1));
+		result = RETURN_OK;
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetGitHash()
+ ** 
+ **********************************************************/
+
+ULONG GetGitHash(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	if (GetPropStr(scratch1, "/emu68", "git-hash"))
+	{
+		printf("%s\n", scratch1);
+		result = RETURN_OK;
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetVariant()
+ ** 
+ **********************************************************/
+
+ULONG GetVariant(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	if (GetPropStr(scratch1, "/emu68", "variant"))
+	{
+		printf("%s\n", scratch1);
+		result = RETURN_OK;
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetEmu68Version()
+ ** 
+ **********************************************************/
+
+#define HASFLAG(value, flag) (((value) & (flag)) == (flag))
+
+struct Emu68VersionStruct {
+	ULONG ver_major;
+	ULONG ver_minor;
+	ULONG ver_patch;
+};
+
+ULONG GetEmu68Version(LONG * opts)
+{
+	APTR key, property;
+	struct Emu68VersionStruct * version;
+	
+	if (!(key = DT_OpenKey("/emu68")))
+		return RETURN_WARN;
+	
+	if (!(property = DT_FindProperty(key, "version")))
+		return RETURN_WARN;
+	
+	if (DT_GetPropLen(property) < 12)
+		return RETURN_WARN;
+	
+	if (!(version = (struct Emu68VersionStruct *)DT_GetPropValue(property)))
+		return RETURN_WARN;
+	
+	if (opts[OPT_VERSION])
+	{
+		printf("Emu68 %ld.%ld.%ld\n", 
+			version->ver_major,
+			version->ver_minor,
+			version->ver_patch);
+	}
+	else if (opts[OPT_MAJOR] && opts[OPT_PATCH])
+	{
+		printf("%ld.%ld.%ld\n", 
+			version->ver_major,
+			version->ver_minor,
+			version->ver_patch);
+	}
+	else if (opts[OPT_MAJOR] && opts[OPT_MINOR])
+	{
+		printf("%ld.%ld\n", 
+			version->ver_major,
+			version->ver_minor);
+	}
+	else if (opts[OPT_MINOR] && opts[OPT_PATCH])
+	{
+		printf("%ld.%ld\n", 
+			version->ver_minor,
+			version->ver_patch);
+	}
+	else if (opts[OPT_MAJOR])
+	{
+		printf("%ld\n", version->ver_major);
+	}
+	else if (opts[OPT_MINOR])
+	{
+		printf("%ld\n", version->ver_minor);
+	}
+	else if (opts[OPT_PATCH])
+	{
+		printf("%ld\n", version->ver_patch);
+	}
+	
+	return (RETURN_OK);
+}
+
+/**********************************************************
+ ** 
+ ** GetDTMemory()
+ **
+ ** Bytes of RAM Emu68 hands to the Amiga: the sum of the
+ ** ranges of /memory@0/reg (what the Exec memory list
+ ** shows as FAST). A sum beyond 4 GB is clipped to 4 GB.
+ **
+ **********************************************************/
+
+STATIC ULONG GetDTMemory(VOID)
+{
+	ULONG total = 0;
+	ULONG address_cells = 2;
+	ULONG size_cells = 1;
+	APTR key;
+
+	if (key = DT_OpenKey("/"))
+	{
+		CONST ULONG * adr = DT_GetPropValue(DT_FindProperty(key, "#address-cells"));
+		CONST ULONG * siz = DT_GetPropValue(DT_FindProperty(key, "#size-cells"));
+
+		if (adr) address_cells = *adr;
+		if (siz) size_cells = *siz;
+	}
+
+	if (key = DT_OpenKey("/memory@0"))
+	{
+		APTR prop = DT_FindProperty(key, "reg");
+
+		if (prop)
+		{
+			CONST ULONG * reg = DT_GetPropValue(prop);
+			ULONG words = DT_GetPropLen(prop) / sizeof(ULONG);
+			ULONG step = address_cells + size_cells;
+			ULONG i;
+
+			for (i = 0; reg && step && i + step <= words; i += step)
+			{
+				/* the low word of the size, the high one (if any) must be 0 */
+
+				ULONG low = reg[i + step - 1];
+				ULONG high = (size_cells > 1) ? reg[i + address_cells] : 0;
+
+				if (high || total + low < total)
+				{
+					return (0xFFFFFFFF);
+				}
+
+				total += low;
+			}
+		}
+	}
+
+	return (total);
+}
+
+/**********************************************************
+ ** 
+ ** GetSDClock()
+ ** 
+ **********************************************************/
+
+STATIC ULONG GetSDClock(VOID)
+{
+	if (GetPropStr(scratch1, "/chosen", "bootargs"))
+	{
+		ULONG clock = GetField(scratch1, "sd.clock=", 10);
+		
+		if (clock == 0)
+		{
+			// not defined, use default.
+			clock = 50;
+		}
+		
+		SPrintFrequency(scratch1, clock * 1000000, FALSE);
+		
+		printf("SD-Clock rate    : %s\n", scratch1);
+	}
+	
+	return (RETURN_OK);
+}
+
+/**********************************************************
+ ** 
+ ** GetClockRate()
+ ** 
+ **********************************************************/
+
+ULONG GetClockRate(VOID)
+{
+	ULONG result = 0;
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	if (MailBox)
+	{
+		// ARM clock id
+		
+		if (mbox_get_clock_rate(3, &result, 0, 0, 0))
+		{
+			result /= 1000000;
+		}
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetClockRates()
+ ** 
+ **********************************************************/
+
+ULONG GetClockRates(VOID)
+{
+	PrintTitle("Raspberry Pi clock information:");
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	if (MailBox)
+	{
+		ULONG id;
+		
+		static STRPTR unknown = "Unknown";
+		
+		static STRPTR names[] = {
+			"RESERVED",
+			"EMMC",
+			"UART", 
+			"ARM",
+			"CORE",
+			"V3D",
+			"H264",
+			"ISP",
+			"SDRAM",
+			"PIXEL",
+			"PWM",
+			"HEVC",
+			"EMMC2",
+			"M2MC",
+			"PIXEL_BVB" };
+		
+		printf("| %-2s | %-9s | %-5s | %-9s | %-9s | %-9s | %-9s |\n", 
+			"Id",
+			"Clock",
+			"State",
+			"Rate",
+			"Measured",
+			"Minimum",
+			"Maximum");
+		
+		printf("+%s+%s+%s+%s+%s+%s+%s+\n", 
+			"----",
+			"-----------",
+			"-------",
+			"-----------",
+			"-----------",
+			"-----------",
+			"-----------");
+		
+		for (id = 0x0; id < 32; id++)
+		{
+			ULONG state;
+			
+			// Clock exists ?
+			
+			if (!mbox_get_clock_state(id, &state))
+			{
+				break;
+			}
+
+			if (((state >> 1) & 1) == 0)
+			{
+				ULONG a, b, c, d;
+				UBYTE str[4][32];   /* SPrintFrequency writes 32 bytes at most */
+
+				if (!mbox_get_clock_rate(id, &a, &b, &c, &d))
+				{
+					break;
+				}
+
+				SPrintFrequency(str[0], a, TRUE);
+				SPrintFrequency(str[1], b, TRUE);
+				SPrintFrequency(str[2], c, TRUE);
+				SPrintFrequency(str[3], d, TRUE);
+				
+				printf("| %02ld | %-9s | %-5s | %s | %s | %s | %s |\n", 
+					id,
+					(id < 15) ? names[id] : unknown,
+					(state & 1) ? "On" : "Off", // state
+					str[0],   // rate
+					str[1],   // rate measured
+					str[2],   // rate minimum
+					str[3]);  // rate maximum
+			}
+		}
+		
+		printf("\n");
+	}
+	
+	return (RETURN_OK);
+}
+
+/**********************************************************
+ ** 
+ ** GetCounters()
+ ** 
+ **********************************************************/
+
+ULONG GetCounters(VOID)
+{
+	APTR oldSysStack;
+	
+	ULONG cnt_frq = 0;
+	ULONG cnt_val_lo = 0, cnt_val_hi = 0;
+	ULONG cnt_68k_lo = 0, cnt_68k_hi = 0;
+	ULONG cnt_arm_lo = 0, cnt_arm_hi = 0;
+	
+	UBYTE buffer[128];
+	
+	PrintTitle("Emu68 counters information:");
+	
+	if (oldSysStack = SuperState())
+	{
+		cnt_frq = GetCntFreq();
+
+		/* each 64-bit counter: high half, low half, high half again until it holds still */
+
+		do
+		{
+			cnt_val_hi = GetCntValHi();
+			cnt_val_lo = GetCntValLo();
+		}
+		while (cnt_val_hi != GetCntValHi());
+
+		do
+		{
+			cnt_68k_hi = GetCnt68kHi();
+			cnt_68k_lo = GetCnt68kLo();
+		}
+		while (cnt_68k_hi != GetCnt68kHi());
+
+		do
+		{
+			cnt_arm_hi = GetCntArmHi();
+			cnt_arm_lo = GetCntArmLo();
+		}
+		while (cnt_arm_hi != GetCntArmHi());
+		
+		UserState(oldSysStack);
+	}
+	
+	SPrintFrequency(buffer, cnt_frq, FALSE);
+	
+	printf("Counter frequency        : %s\n", buffer);
+	printf("Counter running value    : %04lu.%010lu ticks\n",  cnt_val_hi, cnt_val_lo);
+	printf("Counter executed M68k    : %04lu.%010lu instr.\n", cnt_68k_hi, cnt_68k_lo);
+	printf("Counter executed ARM     : %04lu.%010lu instr.\n", cnt_arm_hi, cnt_arm_lo);
+	printf("\n");
+	
+	return (RETURN_OK);
+}
+
+/**********************************************************
+ ** 
+ ** GetDebug()
+ ** 
+ **********************************************************/
+
+ULONG GetDebug(VOID)
+{
+	APTR oldSysStack;
+	
+	ULONG dbg_ctrl = 0;
+	ULONG dbg_adr1 = 0;
+	ULONG dbg_adr2 = 0;
+	
+	PrintTitle("Emu68 debug information:");
+	
+	if (oldSysStack = SuperState())
+	{
+		dbg_ctrl = GetDbgCtrl();
+		dbg_adr1 = GetDbgAddrLo();
+		dbg_adr2 = GetDbgAddrHi();
+		
+		UserState(oldSysStack);
+	}
+	
+	printf("Debug control            : 0x%08lx\n", (dbg_ctrl));
+	printf("Debug verbosity          : %s\n",      (dbg_ctrl     ) & 3 ? "Enabled" : "Disabled");
+	printf("Debug disassemble        : %s\n",      (dbg_ctrl >> 2) & 1 ? "Enabled" : "Disabled");
+	printf("Debug low address        : 0x%08lx\n", (dbg_adr1));
+	printf("Debug high address       : 0x%08lx\n", (dbg_adr2));
+	printf("\n");
+	
+	return (RETURN_OK);
+}
+
+/**********************************************************
+ ** 
+ ** GetDMAChannels()
+ ** 
+ **********************************************************/
+
+ULONG GetDMAChannels(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	PrintTitle("Raspberry Pi DMA information:");
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	if (MailBox)
+	{
+		ULONG id, mask, addr;
+		
+		if (!mbox_get_dma_channels(&mask))
+		{
+			return (RETURN_WARN);
+		}
+
+		printf("DMA mask : 0x%08lx\n\n", mask);
+		
+		printf("| %-2s | %-9s | %-8s | %-10s |\n", 
+			"Id",
+			"Channel",
+			"Status",
+			"Address");
+		
+		printf("+%s+%s+%s+%s+\n",
+			"----",
+			"-----------",
+			"----------",
+			"------------");
+		
+		// DMA00_BASE
+		
+		addr = 0x7E007000;
+		
+		for (id = 0; id < 15; id++, addr += 0x100)
+		{
+			printf("| %02ld | %-9s | %-8s | 0x%08lx |\n", 
+				id, "Unknown", mask & (1 << id) ? "Enabled" : "Disabled", addr);
+		}
+		
+		// DMA15_BASE
+		
+		addr = 0x7EE05000;
+		
+		for (; id < 16; id++, addr += 0x100)
+		{
+			printf("| %02ld | %-9s | %-8s | 0x%08lx |\n", 
+				id, "Unknown", mask & (1 << id) ? "Enabled" : "Disabled", addr);
+		}
+		
+		printf("\n");
+		
+		result = RETURN_OK;
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetFirmware()
+ ** 
+ **********************************************************/
+
+ULONG GetFirmware(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	if (MailBox)
+	{
+		LONG t;
+
+		if (mbox_get_firmware_revision((ULONG*)&t))
+		{
+			strftime(scratch1, 128, "%b %d, %Y %H:%M:%S", gmtime(&t));
+			printf("Firmware         : %s\n", scratch1);
+
+			result = RETURN_OK;
+		}
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetJIT()
+ ** 
+ **********************************************************/
+
+ULONG GetJIT(VOID)
+{
+	APTR oldSysStack;
+	
+	ULONG jit_ctrl = 0, jit_size = 0, jit_free = 0;
+	ULONG jit_cmiss = 0, jit_sfthresh = 0, jit_count = 0;
+	ULONG jit_flush, jit_loop,jit_range,jit_depth;
+	ULONG jit_slowdownchip = 0;
+	
+	PrintTitle("Emu68 JIT information:");
+	
+	if (oldSysStack = SuperState())
+	{
+		jit_ctrl         = GetJitCtrl();
+		jit_size         = GetJitSize();
+		jit_free         = GetJitFree();
+		jit_cmiss        = GetJitCMiss();
+		jit_sfthresh     = GetJitSfThreshold();
+		jit_count        = GetJitCount();
+		jit_slowdownchip = GetJitSlowdownChip();
+		
+		UserState(oldSysStack);
+	}
+	
+	jit_flush = ((jit_ctrl >>  0) & 0x0001);
+	jit_loop  = ((jit_ctrl >>  4) & 0x000f);
+	jit_range = ((jit_ctrl >>  8) & 0xffff);
+	jit_depth = ((jit_ctrl >> 24) & 0x00ff);
+	
+	if (jit_loop  == 0) jit_loop  = 16;
+	if (jit_depth == 0) jit_depth = 256;
+	
+	SPrintSize(scratch1, jit_size, FALSE);
+	SPrintSize(scratch2, jit_size - jit_free, FALSE);
+	
+	printf("JIT control              : 0x%08lx\n", jit_ctrl);
+	printf("JIT cache size           : %s (Used: %s)\n", scratch1, scratch2);
+	printf("JIT cache misses         : %ld\n",     jit_cmiss);
+	printf("JIT instruction depth    : %ld\n",     jit_depth);
+	printf("JIT inlining range       : %ld\n",     jit_range);
+	printf("JIT inline loop count    : %ld\n",     jit_loop);
+	printf("JIT use soft flush       : %s\n",      jit_flush ? "Enabled" : "Disabled");
+	printf("JIT soft flush threshold : %ld\n",     jit_sfthresh);
+	printf("JIT units                : %ld\n",     jit_count);
+	/* Bit 0 of the register: the rest holds the CCR scan depth, the slowdown ratio and flags (M68k.h, JC2B_*) */
+	printf("JIT slowdown chip        : %s\n",      (jit_slowdownchip & 1) ? "Enabled" : "Disabled");
+	printf("\n");
+	
+	return (RETURN_OK);
+}
+
+/**********************************************************
+ ** 
+ ** GetBoard()
+ ** 
+ **********************************************************/
+
+ULONG GetBoard(VOID)
+{
+	PrintTitle("Raspberry Pi model information:");
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	if (MailBox)
+	{
+		ULONG a, b, c, d;
+		ULONG overVoltage;
+		ULONG otpProgram;
+		ULONG otpRead;
+		ULONG usuned1;
+		ULONG warranty;
+		ULONG unused2;
+		ULONG newFlag;
+		ULONG memorySize;
+		ULONG manufacturer;
+		ULONG processor;
+		ULONG boardType;
+		ULONG boardRev;
+		ULONG revision;
+		
+		static STRPTR type[] = {
+			"1 Model A",             // 0x00
+			"1 Model B",             // 0x01
+			"1 Model A Plus",        // 0x02
+			"1 Model B Plus",        // 0x03
+			"2 Model B",             // 0x04
+			"Alpha",                 // 0x05
+			"Compute Module 1",      // 0x06
+			"2 Model A",             // 0x07
+			"3 Model B",             // 0x08
+			"Zero",                  // 0x09
+			"Compute Module 3",      // 0x0A
+			"Unknown",               // 0x0B
+			"Zero W",                // 0x0C
+			"3 Model B Plus",        // 0x0D
+			"3 Model A Plus",        // 0x0E
+			"Unknown",               // 0x0F
+			"Compute Module 3 Plus", // 0x10
+			"4 Model B",             // 0x11
+			"Zero 2 W",              // 0x12
+			"400",                   // 0x13
+			"Compute Module 4",      // 0x14
+			"Compute Module 4S",     // 0x15
+			"Unknown",               // 0x16
+			"5 Model B",             // 0x17
+			"Compute Module 5",      // 0x18
+			"500",                   // 0x19
+			"Compute Module 5 Lite", // 0x1A
+			"Compute Module 0",      // 0x1B
+		};
+
+		static STRPTR proc[] = {
+			"BCM2835 (VC4)",         // 0x00
+			"BCM2836 (VC4)",         // 0x01
+			"BCM2837 (VC4)",         // 0x02
+			"BCM2711 (VC6)",         // 0x03
+			"BCM2712 (VC7)",         // 0x04
+			"Unknown",               // 0x05
+		};
+		
+		static STRPTR manu[] = {
+			"Sony UK",               // 0x00
+			"Egoman",                // 0x01
+			"Embest",                // 0x02
+			"Sony Japan",            // 0x03
+			"Embest",                // 0x04
+			"Stadium",               // 0x05
+			"Unknown",               // 0x06
+		};
+		
+		static STRPTR memo[] = {
+			"256 MB",                // 0x00
+			"512 MB",                // 0x01
+			"1 GB",                  // 0x02
+			"2 GB",                  // 0x03
+			"4 GB",                  // 0x04
+			"8 GB",                  // 0x05
+			"16 GB",                 // 0x06
+			"Other",                 // 0x07
+		};
+		
+		// ------------------- -------------------
+		//    0    2    9    0    2    0    e    0
+		// ------------------- -------------------
+		// 0000 0010 1001 0000 0010 0000 1110 0000
+		// ------------------- -------------------
+		// NOQu uuWu FMMM CCCC PPPP TTTT TTTT RRRR
+		// ------------------- -------------------
+		
+		if (!mbox_get_board_revision(&b))
+		{
+			printf("The revision of the board is not available.\n\n");
+
+			return (RETURN_WARN);
+		}
+
+		boardRev     = (b);
+		overVoltage  = (b >> 31) & 0x01; // %00000001 N
+		otpProgram   = (b >> 30) & 0x01; // %00000001 O
+		otpRead      = (b >> 29) & 0x01; // %00000001 Q
+		usuned1      = (b >> 26) & 0x07; // %00000111 uuu
+		warranty     = (b >> 25) & 0x01; // %00000001 W
+		unused2      = (b >> 24) & 0x01; // %00000001 u
+		newFlag      = (b >> 23) & 0x01; // %00000001 F
+		memorySize   = (b >> 20) & 0x07; // %00000111 MMM
+		manufacturer = (b >> 16) & 0x0f; // %00001111 CCCC
+		processor    = (b >> 12) & 0x0f; // %00001111 PPPP
+		boardType    = (b >>  4) & 0xff; // %11111111 TTTTTTTT
+		revision     = (b >>  0) & 0x0f; // %00001111 RRRR
+
+		(void)otpProgram; (void)otpRead; (void)usuned1;
+		(void)unused2; (void)newFlag;
+
+		if (GetPropStr(scratch1, "/emu68", "variant"))
+		{
+			printf("Board-Variant    : %s\n", scratch1);
+		}
+		
+		printf("Board-Revision   : %lx (id: %ld)\n", 
+			boardRev & 0x00ffffff, boardType);
+		
+		printf("Board-Model      : Raspberry Pi %s Rev 1.%ld\n", 
+			boardType < sizeof(type) / sizeof(type[0]) ? type[boardType] : (STRPTR)"Unknown", revision);
+		
+		if (GetPropStr(scratch1, "/", "compatible"))
+		{
+			printf("Compatible       : %s\n", scratch1);
+		}
+		
+		/* Memory code 7 means "other": the size is then in the DeviceTree, in gigabits */
+
+		if (memorySize == 7 && GetPropInt("/chosen", "rpi-sdram-size-gbit"))
+		{
+			ULONG gbit = GetPropInt("/chosen", "rpi-sdram-size-gbit");
+
+			if (gbit % 8 == 0)
+			{
+				printf("Board-Memory     : %lu GB\n", gbit / 8);
+			}
+			else
+			{
+				printf("Board-Memory     : %lu MB\n", gbit * 128);
+			}
+		}
+		else
+		{
+			printf("Board-Memory     : %s\n", memo[memorySize]);
+		}
+
+		SPrintSize(scratch2, GetDTMemory(), FALSE);
+		printf("Amiga-Memory     : %s\n", scratch2);
+
+		GetVideoCoreGPU();
+
+		printf("Manufacturer     : %s\n",
+			manufacturer < 7 ? manu[manufacturer] : manu[6]);
+		
+		/* Bit 31 of the revision code is "overvoltage NOT allowed": 0 allows it */
+
+		printf("Over-Voltage     : %s\n",
+			overVoltage ? "Not allowed" : "Allowed");
+
+		{
+			ULONG v = 0;
+
+			if (mbox_get_voltage(VOLTAGE_ID_CORE, &v, NULL, NULL) && v)
+			{
+				printf("Core-Voltage     : %ld.%ld mV\n", v / 1000, (v % 1000) / 100);
+			}
+			else
+			{
+				printf("Core-Voltage     : not reported by the firmware\n");
+			}
+		}
+		
+		if (GetPropStr(scratch1, "/cpus/cpu@0", "compatible"))
+		{
+			if (mbox_get_clock_rate(3, &a, &b, &c, &d))
+			{
+				SPrintFrequency(scratch2, a, FALSE);
+				printf("Processor        : %s @ %s\n", scratch1, scratch2);
+			}
+			else
+			{
+				printf("Processor        : %s\n", scratch1);
+			}
+		}
+		
+		if (GetPropStr(scratch1, "/chosen", "bootargs"))
+		{
+			if (mbox_get_clock_rate(9, &a, &b, &c, &d))
+			{
+				SPrintFrequency(scratch2, b, FALSE);
+				printf("Frame-Size       : %ld x %ld @ %s\n",
+					GetField(scratch1, ".fbwidth=",  10),
+					GetField(scratch1, ".fbheight=", 10),
+					scratch2);
+			}
+		}
+		
+		printf("Hardware         : %s\n", 
+			processor < 6 ? proc[processor] : proc[5]);
+		
+		GetFirmware();
+		GetUpTime();
+		
+		if (mbox_get_board_serial(&a, &b))
+		{
+			printf("Serial-Number    : %08lx%08lx\n", a, b);
+		}
+
+		if (mbox_get_board_macaddr(&a, &b))
+		{
+			printf("MAC-Address      : %02lx:%02lx:%02lx:%02lx:%02lx:%02lx\n",
+				(((a) & 0xff000000) >> 24),
+				(((a) & 0x00ff0000) >> 16),
+				(((a) & 0x0000ff00) >>  8),
+				(((a) & 0x000000ff) >>  0),
+				(((b) & 0xff000000) >> 24),
+				(((b) & 0x00ff0000) >> 16));
+		}
+
+		if (mbox_get_memory(&a, &b, &c, &d))
+		{
+			SPrintSize(scratch1, d, FALSE);
+			printf("VideoCore-Memory : %s\n", scratch1);
+		}
+		
+		GetSDClock();
+		
+		printf("Warranty         : %s\n", warranty    ? "VOIDed" : "Ok");
+//		printf("OTP-Program    : %s\n", otpProgram  ? "Yes"    : "No");
+//		printf("OTP-Read       : %s\n", otpRead     ? "Yes"    : "No");
+	}
+	
+	printf("\n");
+	
+	return (RETURN_OK);
+}
+
+/**********************************************************
+ ** 
+ ** GetChipset()
+ ** 
+ **********************************************************/
+
+ULONG GetChipset(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	static STRPTR proc[] = {
+		"BCM2835", // 0x00
+		"BCM2836", // 0x01
+		"BCM2837", // 0x02
+		"BCM2711", // 0x03
+		"BCM2712", // 0x04
+		"Unknown", // 0x05
+	};
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	{
+		ULONG revision;
+
+		if (mbox_get_board_revision(&revision))
+		{
+			ULONG processor = ((revision >> 12) & 0x0f);
+
+			printf("%s\n", (processor < 6) ? proc[processor] : proc[5]);
+			result = RETURN_OK;
+		}
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetMacAddress()
+ ** 
+ **********************************************************/
+
+ULONG GetMacAddress(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	if (MailBox)
+	{
+		ULONG a, b;
+		
+		if (!mbox_get_board_macaddr(&a, &b))
+		{
+			return (result);
+		}
+
+		printf("%02lx:%02lx:%02lx:%02lx:%02lx:%02lx\n",
+			(((a) & 0xff000000) >> 24),
+			(((a) & 0x00ff0000) >> 16),
+			(((a) & 0x0000ff00) >>  8),
+			(((a) & 0x000000ff) >>  0),
+			(((b) & 0xff000000) >> 24),
+			(((b) & 0x00ff0000) >> 16));
+		
+		result = RETURN_OK;
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetPowerState()
+ ** 
+ **********************************************************/
+
+ULONG GetPowerState(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	PrintTitle("Raspberry Pi power information:");
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	if (MailBox)
+	{
+		ULONG id, a, b;
+		
+		static STRPTR device[] = {
+			"SD Card",  // 0x00
+			"UART0",    // 0x01
+			"UART1",    // 0x02
+			"USB HCD",  // 0x03
+			"I2C0",     // 0x04
+			"I2C1",     // 0x05
+			"I2C2",     // 0x06
+			"SPI",      // 0x07
+			"CCP2TX",   // 0x08
+			"Unknown",  // 0x09
+		};
+		
+		printf("| %-2s | %-11s | %-7s | %-8s |\n",
+			"Id",
+			"Unit",
+			"Powered",
+			"Timing");   /* microseconds: the wait after powering the device on */
+		
+		printf("+%s+%s+%s+%s+\n", 
+			"----",
+			"-------------",
+			"---------",
+			"----------");
+
+		for (id = 0; id < 16; id++)
+		{
+			if (!mbox_get_power_state(id, &a, &b))
+			{
+				break;
+			}
+
+			if (1 - ((a >> 1) & 1)) // Exists ?
+			{
+				printf("| %02ld | %-11s | %-7s | %5ld us |\n",
+					id,
+					id < 9 ? device[id] : device[9],
+					(a & 1) ? "Yes" : "No",
+					b);
+			}
+		}
+		
+		printf("\n");
+		
+		result = RETURN_OK;
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetSerialNumber()
+ ** 
+ **********************************************************/
+
+ULONG GetSerialNumber(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	if (MailBox)
+	{
+		ULONG a, b;
+		if (!mbox_get_board_serial(&a, &b))
+		{
+			return (result);
+		}
+
+		printf("%08lx%08lx\n", a, b);
+		
+		result = RETURN_OK;
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetTemperature()
+ ** 
+ **********************************************************/
+
+ULONG GetTemperature(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	PrintTitle("Raspberry Pi temperature (celcius) information:");
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	if (MailBox)
+	{
+		ULONG id;
+		
+		static STRPTR names[] = {
+			"Core",     // 0x00 Core
+			"Unknown"   // 0x01 Unknown
+		};
+		
+		printf("| %-2s | %-11s | %-8s | %-8s |\n", 
+			"Id",
+			"Unit",
+			"Measured",
+			"Max safe");
+		
+		printf("+%s+%s+%s+%s+\n", 
+			"----",
+			"-------------",
+			"----------",
+			"----------");
+		
+		for (id = 0; id < 1; id++)
+		{
+			ULONG a, b;
+			
+			if (!mbox_get_temperature(id, &a, &b))
+			{
+				break;
+			}
+
+			a = (a + 50) / 100;
+			b = (b + 50) / 100;
+			
+			printf("| %02ld | %-11s | %4ld.%ld C | %4ld.%ld C |\n", 
+				id,                            // temp id
+				id < 1 ? names[id] : names[1], // temp name
+				a / 10, a % 10,                // temp
+				b / 10, b % 10);               // temp max
+		}
+		
+		printf("\n");
+		
+		result = RETURN_OK;
+	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetVideoCoreGPU()
+ ** 
+ **********************************************************/
+
+VOID GetVideoCoreGPU(VOID)
+{
+	APTR key, property;
+	
+	if (key = DT_OpenKey("/gpu"))
+	{
+		if (property = DT_FindProperty(key, "compatible"))
+		{
+			STRPTR p = (STRPTR)DT_GetPropValue(property);
+
+			if (p)
+			{
+				printf("Compatible/GPU   : %s\n", p);
+			}
+		}
+	}
+}
+
+/**********************************************************
+ ** 
+ ** GetVoltage()
+ ** 
+ **********************************************************/
+
+ULONG GetVoltage(VOID)
+{
+	ULONG result = RETURN_WARN;
+	
+	PrintTitle("Raspberry Pi voltage (millivolts) information:");
+	
+	if (!MailBox)
+	{
+		mbox_init();
+	}
+	
+	if (MailBox)
+	{
+		ULONG id, revision;
+		
+		static STRPTR names[] = { 
+			"Reserved",    // 0x00 Reserved
+			"Core",        // 0x01 Core
+			"SD-Ram Ctrl", // 0x02 SDRam Controller
+			"SD-Ram Phy",  // 0x03 SDRam P
+			"SD-Ram I/O",  // 0x04 SDRam Input/Output
+			"Unknown"      // 0x05 Unknown
+		};
+		
+		/* Bit 31 of the revision code is "overvoltage NOT allowed" */
+
+		if (mbox_get_board_revision(&revision))
+		{
+			printf("\033uNote\033n: over-voltage is %sallowed on your RPi.\n\n",
+				((revision >> 31) & 1) ? "not " : "");
+		}
+		
+		printf("| %-2s | %-11s | %-9s | %-9s | %-9s |\n", 
+			"Id",
+			"Unit",
+			"Measured",
+			"Min/idle",
+			"Max safe");
+		
+		printf("+%s+%s+%s+%s+%s+\n", 
+			"----",
+			"-------------",
+			"-----------",
+			"-----------",
+			"-----------");
+		
+		for (id = 1; id < 5; id++)
+		{
+			ULONG a, b, c;
+			
+			if (!mbox_get_voltage(id, &a, &b, &c))
+			{
+				break;
+			}
+
+			printf("| %02ld | %-11s | %4ld.%ld mV | %4ld.%ld mV | %4ld.%ld mV |\n", 
+				id,                            // voltage id
+				id < 5 ? names[id] : names[5], // voltage name
+				a / 1000, (a % 1000) / 100,    // voltage
+				b / 1000, (b % 1000) / 100,    // voltage min
+				c / 1000, (c % 1000) / 100);   // voltage max
+		}
+		
+		printf("\n");
+		
+		result = RETURN_OK;
+	}
+	
+	return (result);
+}
+

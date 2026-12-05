@@ -1,0 +1,13 @@
+# Build output (make, from WSL)
+build/
+
+# Private working material: device trees of other people's machines, screenshots, pre-migration SAS/C snapshot
+local/
+
+# Release archives
+*.lha
+*.zip
+
+# Editor settings and stray files
+/.vscode/
+a.out
