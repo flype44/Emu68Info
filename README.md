@@ -2,7 +2,7 @@
 
 An AmigaOS 3.x command line tool that prints what a PiStorm / Emu68 machine is made of: the Raspberry Pi under the
 emulator (board, revision, memory, clocks, voltage, temperature, power, MAC address...), Emu68 itself (version, JIT,
-counters, debug registers, boot arguments) and the emulated Amiga (CPU, FPU, chipset, memory list, expansions, modules).
+counters, debug registers, boot arguments, PowerPC) and the emulated Amiga (CPU, FPU, chipset, memory list, expansions, modules).
 
 It is read only: no option writes to the hardware. Writing (JIT settings, LED, clock, resets) is the job of EmuControl.
 
@@ -97,4 +97,4 @@ Reference DeviceTree dumps of a CM5, a CM4 and a Pi 4B (serial numbers and MAC a
 | `src/DeviceTree.c` | helpers over `devicetree.resource` |
 | `src/Core.c` | formatting of sizes and frequencies |
 | `src/Assembly.a` | `movec` reads of the Emu68 registers, chip identification, the CPU/FPU speed measures |
-| `include/` | headers and inline stubs of `devicetree.resource` |
+| `include/` | headers and inline stubs of `devicetree.resource`, `mailbox.resource` and `unicam.resource` |
