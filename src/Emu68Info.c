@@ -404,13 +404,16 @@ STATIC ULONG GetSDClock(VOID)
 		
 		if (clock == 0)
 		{
-			// not defined, use default.
-			clock = 50;
+			/* the driver then uses its own default, which is unknown here */
+			
+			printf("SD-Clock rate    : not set (no sd.clock on the command line)\n");
 		}
-		
-		SPrintFrequency(scratch1, clock * 1000000, FALSE);
-		
-		printf("SD-Clock rate    : %s\n", scratch1);
+		else
+		{
+			SPrintFrequency(scratch1, clock * 1000000, FALSE);
+			
+			printf("SD-Clock rate    : %s\n", scratch1);
+		}
 	}
 	
 	return (RETURN_OK);
