@@ -649,71 +649,117 @@ ULONG GetDebug(VOID)
 }
 
 /**********************************************************
- ** 
+ **
  ** GetDMAChannels()
- ** 
+ **
+ ** The controllers are the nodes with a
+ ** "brcm,dma-channel-mask", one level below a bus (/soc,
+ ** /scb, /axi). "reg" tells which channels a node holds (one
+ ** every 0x100 bytes) and their bus addresses, the mask which
+ ** of them are free for the CPU. The firmware of the Pi 5
+ ** family does not answer the mailbox property.
+ **
  **********************************************************/
+
+#define DMA_CHANNELS (16)
+#define DMA_STRIDE   (0x100)
 
 ULONG GetDMAChannels(VOID)
 {
-	ULONG result = RETURN_WARN;
-	
+	ULONG addr_low[DMA_CHANNELS];
+	ULONG addr_high[DMA_CHANNELS];
+	ULONG present = 0;
+	ULONG mask = 0;
+	ULONG id;
+	APTR root, bus = NULL;
+
 	PrintTitle("Raspberry Pi DMA information:");
-	
-	if (!MailBox)
+
+	if (root = DT_OpenKey("/"))
 	{
-		mbox_init();
-	}
-	
-	if (MailBox)
-	{
-		ULONG id, mask, addr;
-		
-		if (!mbox_get_dma_channels(&mask))
+		while (bus = DT_GetChild(root, bus))
 		{
-			return (RETURN_WARN);
+			APTR adr = DT_FindProperty(bus, "#address-cells");
+			APTR siz = DT_FindProperty(bus, "#size-cells");
+			ULONG address_cells = adr ? *(CONST ULONG *)DT_GetPropValue(adr) : 1;
+			ULONG size_cells = siz ? *(CONST ULONG *)DT_GetPropValue(siz) : 1;
+			APTR node = NULL;
+
+			while (node = DT_GetChild(bus, node))
+			{
+				APTR msk = DT_FindProperty(node, "brcm,dma-channel-mask");
+				APTR prop = DT_FindProperty(node, "reg");
+				CONST ULONG * reg;
+				ULONG low, high, first, last;
+
+				if (!msk || !prop || address_cells == 0 || size_cells == 0 ||
+					DT_GetPropLen(prop) < (address_cells + size_cells) * sizeof(ULONG))
+				{
+					continue;
+				}
+
+				reg = DT_GetPropValue(prop);
+				low = reg[address_cells - 1];
+				high = address_cells > 1 ? reg[address_cells - 2] : 0;
+				first = (low & 0xfff) / DMA_STRIDE;
+				last = first + reg[address_cells + size_cells - 1] / DMA_STRIDE;
+
+				mask |= *(CONST ULONG *)DT_GetPropValue(msk);
+
+				for (id = first; id < last && id < DMA_CHANNELS; id++)
+				{
+					present |= 1UL << id;
+					addr_low[id] = (low & ~0xfffUL) + id * DMA_STRIDE;
+					addr_high[id] = high;
+				}
+			}
+		}
+	}
+
+	if (present == 0)
+	{
+		printf("The DeviceTree of this board describes no DMA channel.\n\n");
+
+		return (RETURN_WARN);
+	}
+
+	printf("DMA mask : 0x%08lx\n\n", mask);
+
+	printf("| %-2s | %-8s | %-12s |\n",
+		"Id",
+		"Status",
+		"Bus address");
+
+	printf("+%s+%s+%s+\n",
+		"----",
+		"----------",
+		"--------------");
+
+	for (id = 0; id < DMA_CHANNELS; id++)
+	{
+		UBYTE address[24];
+
+		if (!(present & (1UL << id)))
+		{
+			continue;
 		}
 
-		printf("DMA mask : 0x%08lx\n\n", mask);
-		
-		printf("| %-2s | %-9s | %-8s | %-10s |\n", 
-			"Id",
-			"Channel",
-			"Status",
-			"Address");
-		
-		printf("+%s+%s+%s+%s+\n",
-			"----",
-			"-----------",
-			"----------",
-			"------------");
-		
-		// DMA00_BASE
-		
-		addr = 0x7E007000;
-		
-		for (id = 0; id < 15; id++, addr += 0x100)
+		if (addr_high[id])
 		{
-			printf("| %02ld | %-9s | %-8s | 0x%08lx |\n", 
-				id, "Unknown", mask & (1 << id) ? "Enabled" : "Disabled", addr);
+			snprintf(address, sizeof(address), "0x%lx%08lx", addr_high[id], addr_low[id]);
 		}
-		
-		// DMA15_BASE
-		
-		addr = 0x7EE05000;
-		
-		for (; id < 16; id++, addr += 0x100)
+		else
 		{
-			printf("| %02ld | %-9s | %-8s | 0x%08lx |\n", 
-				id, "Unknown", mask & (1 << id) ? "Enabled" : "Disabled", addr);
+			snprintf(address, sizeof(address), "0x%08lx", addr_low[id]);
 		}
-		
-		printf("\n");
-		
-		result = RETURN_OK;
+
+		printf("| %02ld | %-8s | %-12s |\n",
+			id, (mask & (1UL << id)) ? "Enabled" : "Disabled", address);
 	}
-	
-	return (result);
+
+	printf("\n");
+
+	return (RETURN_OK);
 }
 
 /**********************************************************

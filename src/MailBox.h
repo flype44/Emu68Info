@@ -31,7 +31,6 @@
 #define TAG_GET_CLOCK_STATE      (0x00030001)
 #define TAG_GET_COMMAND_LINE     (0x00050001)
 #define TAG_GET_DEPTH            (0x00040005)
-#define TAG_GET_DMA_CHANNELS     (0x00060001)
 #define TAG_GET_FIRMWARE_REV     (0x00000001)
 #define TAG_GET_LED_STATUS       (0x00030041)
 #define TAG_GET_PHYSICAL_SIZE    (0x00040003)
@@ -93,7 +92,6 @@ BOOL mbox_get_board_serial(ULONG *a, ULONG *b);
 BOOL mbox_get_clock_rate(ULONG id, ULONG *a, ULONG *b, ULONG *c, ULONG *d);
 BOOL mbox_get_clock_state(ULONG id, ULONG *a);
 BOOL mbox_get_command_line(STRPTR *a);
-BOOL mbox_get_dma_channels(ULONG *a);
 BOOL mbox_get_firmware_revision(ULONG *a);
 BOOL mbox_get_led_status(ULONG id, ULONG *a);
 BOOL mbox_get_memory(ULONG *a, ULONG *b, ULONG *c,ULONG *d);

@@ -38,6 +38,7 @@ removes the generated files and nothing else. Heredocs eat `\n`: write patch scr
   at its maximum at boot, so the firmware always answers "enabled". The firmware's max voltage ignores `over_voltage`,
   so it is not shown as "max safe".
 - `Amiga-Memory` is the Fast RAM Exec got (`AvailMem`). `/memory@0/reg` can describe more than that (4 GB boards).
+- DMA channels come from the DeviceTree (`brcm,dma-channel-mask`): the Pi 5 firmware does not answer the property.
 
 ## State
 

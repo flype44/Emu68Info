@@ -702,36 +702,6 @@ BOOL mbox_get_command_line(
 
 /**********************************************************
  ** 
- ** mbox_get_dma_channels()
- ** 
- **********************************************************/
-
-BOOL mbox_get_dma_channels(
-	ULONG *a) // dma channels
-{
-	ULONG *m = MBOX_REQUEST();             // m[] addr
-	ULONG  n = MBOX_SIZE(4);               // m[] size
-	
-	m[0] = LE32(n);                        // Message size in bytes
-	m[1] = 0;                              // Process request
-	m[2] = LE32(TAG_GET_DMA_CHANNELS);     // Tag identifier
-	m[3] = LE32(4);                        // Response size in bytes
-	m[4] = 0;                              // Request
-	m[5] = 0;                              // Response[0]: mask
-	m[6] = 0;                              // End of message
-	
-	if (!MBOX_SEND())                      // Send request
-	{
-		return (FALSE);
-	}
-	
-	if (a) *a = LE32(m[5]);                // dma channels
-	
-	return (TRUE);
-}
-
-/**********************************************************
- ** 
  ** mbox_get_firmware_revision()
  ** 
  **********************************************************/

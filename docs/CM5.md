@@ -41,6 +41,8 @@ taken from the soc node, lengths checked, the high CPU words must be 0).
   When the mailbox answers 0, the revision is read from `/system/linux,revision`.
 - `vc_mem.mem_size` is the VideoCore window, not the RAM: the memory given to the Amiga is the Fast RAM
   Exec got (`/memory@0/reg` can describe more than that on 4 GB boards).
+- The firmware does not answer the DMA channels property: they are read from the DeviceTree
+  (`brcm,dma-channel-mask`).
 - The firmware's maximum core voltage ignores `over_voltage`: it is not shown as "max safe".
 
 ## Status
