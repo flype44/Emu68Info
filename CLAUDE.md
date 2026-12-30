@@ -33,7 +33,7 @@ removes the generated files and nothing else. Heredocs eat `\n`: write patch scr
   address; the request buffer is allocated in Fast RAM and kept after a timeout (the firmware may still write into it).
   Diagnostics go to stderr. Nothing is locked against other users of the mailbox (VideoCore.card, eMMC, WiFi...): their
   replies cannot be given back if the tool reads one, only a lock shared with them would avoid that.
-- The board revision comes from the mailbox, and from `/system/linux,revision` of the DeviceTree when the mailbox gives 0.
+- The board revision comes from `/system/linux,revision` of the DeviceTree, and from the mailbox when it is missing.
 - "Over-Voltage" is bit 31 of the revision code: 0 means allowed. There is no "Turbo-Mode" line: Emu68 puts the ARM clock
   at its maximum at boot, so the firmware always answers "enabled". The firmware's max voltage ignores `over_voltage`,
   so it is not shown as "max safe".

@@ -518,11 +518,16 @@ BOOL mbox_get_board_macaddr(
 BOOL mbox_get_board_revision(
 	ULONG *a) // board revision code
 {
-	ULONG  revision = 0;
+	ULONG  revision;
 
-	/* Without a mailbox there is no buffer: a request would be written at address 0 */
+	// The DeviceTree has the revision code, as Linux reads it
 
-	if (MailBox)
+	revision = GetPropInt("/system", "linux,revision");
+
+	/* The mailbox only without it. Without a mailbox there is no buffer either: a request
+	   would be written at address 0 */
+
+	if (revision == 0 && mbox_init())
 	{
 		ULONG *m = MBOX_REQUEST();             // m[] addr
 		ULONG  n = MBOX_SIZE(4);               // m[] size
@@ -542,13 +547,6 @@ BOOL mbox_get_board_revision(
 		{
 			revision = LE32(m[5]);
 		}
-	}
-
-	// The revision code is also in the DeviceTree, as Linux reads it
-
-	if (revision == 0)
-	{
-		revision = GetPropInt("/system", "linux,revision");
 	}
 
 	if (a) *a = revision;                  // board revision

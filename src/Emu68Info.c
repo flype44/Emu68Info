@@ -160,12 +160,7 @@ ULONG GetUpTime(VOID)
 
 ULONG GetBoardId(VOID)
 {
-	if (!MailBox)
-	{
-		mbox_init();
-	}
-	
-	/* The revision comes from the mailbox, or from the DeviceTree without it */
+	/* The revision comes from the DeviceTree, or from the mailbox without it */
 
 	{
 		ULONG revision;
@@ -189,11 +184,6 @@ ULONG GetBoardId(VOID)
 ULONG GetBoardRevision(VOID)
 {
 	ULONG result = RETURN_WARN;
-	
-	if (!MailBox)
-	{
-		mbox_init();
-	}
 	
 	{
 		ULONG revision;
@@ -1120,11 +1110,6 @@ ULONG GetChipset(VOID)
 		"BCM2712", // 0x04
 		"Unknown", // 0x05
 	};
-	
-	if (!MailBox)
-	{
-		mbox_init();
-	}
 	
 	{
 		ULONG revision;
