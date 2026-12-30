@@ -402,63 +402,6 @@ ULONG GetEmu68Version(LONG * opts)
 
 /**********************************************************
  ** 
- ** GetDTMemory()
- **
- ** Bytes of RAM Emu68 hands to the Amiga: the sum of the
- ** ranges of /memory@0/reg (what the Exec memory list
- ** shows as FAST). A sum beyond 4 GB is clipped to 4 GB.
- **
- **********************************************************/
-
-STATIC ULONG GetDTMemory(VOID)
-{
-	ULONG total = 0;
-	ULONG address_cells = 2;
-	ULONG size_cells = 1;
-	APTR key;
-
-	if (key = DT_OpenKey("/"))
-	{
-		CONST ULONG * adr = DT_GetPropValue(DT_FindProperty(key, "#address-cells"));
-		CONST ULONG * siz = DT_GetPropValue(DT_FindProperty(key, "#size-cells"));
-
-		if (adr) address_cells = *adr;
-		if (siz) size_cells = *siz;
-	}
-
-	if (key = DT_OpenKey("/memory@0"))
-	{
-		APTR prop = DT_FindProperty(key, "reg");
-
-		if (prop)
-		{
-			CONST ULONG * reg = DT_GetPropValue(prop);
-			ULONG words = DT_GetPropLen(prop) / sizeof(ULONG);
-			ULONG step = address_cells + size_cells;
-			ULONG i;
-
-			for (i = 0; reg && step && i + step <= words; i += step)
-			{
-				/* the low word of the size, the high one (if any) must be 0 */
-
-				ULONG low = reg[i + step - 1];
-				ULONG high = (size_cells > 1) ? reg[i + address_cells] : 0;
-
-				if (high || total + low < total)
-				{
-					return (0xFFFFFFFF);
-				}
-
-				total += low;
-			}
-		}
-	}
-
-	return (total);
-}
-
-/**********************************************************
- ** 
  ** GetSDClock()
  ** 
  **********************************************************/
@@ -1022,7 +965,7 @@ ULONG GetBoard(VOID)
 			printf("Board-Memory     : %s\n", memo[memorySize]);
 		}
 
-		SPrintSize(scratch2, GetDTMemory(), FALSE);
+		SPrintSize(scratch2, AvailMem(MEMF_TOTAL | MEMF_FAST), FALSE);
 		printf("Amiga-Memory     : %s\n", scratch2);
 
 		GetVideoCoreGPU();

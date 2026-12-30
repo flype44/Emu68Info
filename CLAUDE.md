@@ -37,7 +37,7 @@ removes the generated files and nothing else. Heredocs eat `\n`: write patch scr
 - "Over-Voltage" is bit 31 of the revision code: 0 means allowed. There is no "Turbo-Mode" line: Emu68 puts the ARM clock
   at its maximum at boot, so the firmware always answers "enabled". The firmware's max voltage ignores `over_voltage`,
   so it is not shown as "max safe".
-- `Amiga-Memory` is the sum of `/memory@0/reg`: what Emu68 hands to the Amiga (the FAST regions of the Exec list).
+- `Amiga-Memory` is the Fast RAM Exec got (`AvailMem`). `/memory@0/reg` can describe more than that (4 GB boards).
 
 ## State
 

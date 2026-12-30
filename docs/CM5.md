@@ -39,8 +39,8 @@ taken from the soc node, lengths checked, the high CPU words must be 0).
   | 4-11 | type: 0x14 CM4, 0x15 CM4S, 0x17 Pi 5, 0x18 CM5, 0x19 500, 0x1A CM5 Lite, 0x1B CM0 |
 
   When the mailbox answers 0, the revision is read from `/system/linux,revision`.
-- `vc_mem.mem_size` is the VideoCore window, not the RAM: the memory given to the Amiga is the sum of
-  `/memory@0/reg`.
+- `vc_mem.mem_size` is the VideoCore window, not the RAM: the memory given to the Amiga is the Fast RAM
+  Exec got (`/memory@0/reg` can describe more than that on 4 GB boards).
 - The firmware's maximum core voltage ignores `over_voltage`: it is not shown as "max safe".
 
 ## Status
