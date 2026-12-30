@@ -803,7 +803,14 @@ ULONG GetFirmware(VOID)
 
 		if (mbox_get_firmware_revision((ULONG*)&t))
 		{
-			strftime(scratch1, 128, "%b %d, %Y %H:%M:%S", gmtime(&t));
+			struct tm * tm = gmtime(&t);
+			STATIC CONST_STRPTR months[12] =
+			{ "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+			
+			/* Not strftime(): the one of libnix opens locale.library at startup */
+			
+			sprintf(scratch1, "%s %02d, %d %02d:%02d:%02d", months[tm->tm_mon], tm->tm_mday,
+				1900 + tm->tm_year, tm->tm_hour, tm->tm_min, tm->tm_sec);
 			printf("Firmware         : %s\n", scratch1);
 
 			result = RETURN_OK;

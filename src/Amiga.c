@@ -31,7 +31,9 @@
  ********************************************************************/
 
 extern struct ExecBase * SysBase;
-extern struct GfxBase  * GfxBase;
+/* Defined here so that libnix does not open graphics.library at startup: only AMIGA needs it */
+
+struct GfxBase * GfxBase = NULL;
 
 /********************************************************************
  * 
@@ -506,6 +508,13 @@ ULONG GetAmiga(VOID)
 {
 	fputs("\n" ANSI_B "Amiga hardware information:" ANSI_N "\n\n", stdout);
 	
+	if (!(GfxBase = (struct GfxBase *)OpenLibrary("graphics.library", 0)))
+	{
+		printf("Cant open graphics.library!\n");
+		
+		return (RETURN_FAIL);
+	}
+	
 	GetAmigaCPU();
 	GetAmigaAttn();
 	GetAmigaClocks();
@@ -525,6 +534,9 @@ ULONG GetAmiga(VOID)
 	}
 
 	GetAmigaMemory();
+	
+	CloseLibrary((struct Library *)GfxBase);
+	GfxBase = NULL;
 
 	fputs("\n", stdout);
 	
