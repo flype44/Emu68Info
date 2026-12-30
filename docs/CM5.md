@@ -10,7 +10,18 @@ address of the mailbox is `/aliases/mailbox` translated through the `ranges` of 
 
 On the Pi 5 family the soc node is `/soc@107c000000`, its `ranges` keep 64-bit CPU addresses and are **not** patched:
 translating them gives an address the 68k cannot reach, and the wait loop on the status register never ends. Emu68
-exports the right m68k address in the `mbox-reg` property of a node below `/emu68` (`$F2013880` on the CM5).
+exports the right m68k address in the `mbox-reg` property of a node below `/emu68`.
+
+That address belongs to the Emu68 build, not to the board: never hard-code it. Two trees of the same board (CM5 Lite
+Rev 1.0, 2 GB, revision `0x00B041A0`), both Emu68 1.1.0-beta.2:
+
+| Emu68 build | `mbox-reg` | Tree |
+|---|---|---|
+| 29.11.2026 | `$F2013880` | `DeviceTree_CM5.txt` |
+| 10.12.2026 | `$F4013880` | `DeviceTree_CM5_2026-12-10.txt` |
+
+The build of 10.12.2026 also publishes the windows it maps in `/emu68/bcm2712-mmio` (`rp1` at `$F3000000`, `soc-vc7`
+at `$F4000000`, `soc-axi` at `$F6000000`).
 
 `mailbox.resource` (in the Emu68 ROM) reads that property; `src/MailBox.c` sends its messages through the resource.
 
