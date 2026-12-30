@@ -480,7 +480,9 @@ ULONG GetClockRates(VOID)
 			"HEVC",
 			"EMMC2",
 			"M2MC",
-			"PIXEL_BVB" };
+			"PIXEL_BVB",
+			"VEC",
+			"DISP" };
 		
 		printf("| %-2s | %-9s | %-5s | %-9s | %-9s | %-9s | %-9s |\n", 
 			"Id",
@@ -528,7 +530,7 @@ ULONG GetClockRates(VOID)
 				
 				printf("| %02ld | %-9s | %-5s | %s | %s | %s | %s |\n", 
 					id,
-					(id < 15) ? names[id] : unknown,
+					(id < sizeof(names) / sizeof(names[0])) ? names[id] : unknown,
 					(state & 1) ? "On" : "Off", // state
 					str[0],   // rate
 					str[1],   // rate measured
