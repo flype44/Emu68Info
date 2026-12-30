@@ -1783,7 +1783,7 @@ ULONG GetVoltage(VOID)
 				c / 1000, (c % 1000) / 100);   // voltage max
 		}
 		
-		printf("\n");
+		printf("\nThese are the firmware's figures: a measure can be outside Min and Maximum.\n\n");
 		
 		result = RETURN_OK;
 	}
