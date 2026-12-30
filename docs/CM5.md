@@ -12,18 +12,15 @@ On the Pi 5 family the soc node is `/soc@107c000000`, its `ranges` keep 64-bit C
 translating them gives an address the 68k cannot reach, and the wait loop on the status register never ends. Emu68
 exports the right m68k address in the `mbox-reg` property of a node below `/emu68` (`$F2013880` on the CM5).
 
-`mbox_find()` (`src/MailBox.c`) reads that property first, and only then falls back to the `ranges` translation (cells
-taken from the soc node, lengths checked, the high CPU words must be 0).
+`mailbox.resource` (in the Emu68 ROM) reads that property; `src/MailBox.c` sends its messages through the resource.
 
 ## 2. Never wait forever
 
-- A transaction that does not finish in 3 seconds marks the mailbox dead for the run: `mbox_failed()` turns into
-  `RETURN_ERROR` and a message goes to stderr.
-- The reply is matched to the request by its address and channel. The request buffer is in Fast RAM and is kept after
-  a timeout (the firmware may still write into it).
+- `MB_RawCommand()` gives up after 3 seconds (resource 1.1 and later): `mbox_failed()` then turns into `RETURN_ERROR`
+  and a message goes to stderr.
 - Every getter returns a BOOL: no value is printed after a failure. The reply codes are read in `mbox_answered()`, as
   the firmware refuses some tags.
-- Nothing is locked against other users of the mailbox (VideoCore.card, eMMC, WiFi...).
+- The resource serialises the requests of the programs and drivers that use it.
 
 ## 3. What the Pi 5 firmware answers differently
 

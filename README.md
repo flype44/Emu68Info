@@ -6,8 +6,8 @@ counters, debug registers, boot arguments) and the emulated Amiga (CPU, FPU, chi
 
 It is read only: no option writes to the hardware. Writing (JIT settings, LED, clock, resets) is the job of EmuControl.
 
-The Raspberry Pi side is read from the Emu68 DeviceTree (`devicetree.resource`) and from the VideoCore mailbox, which
-the tool drives by itself: it does not need `mailbox.resource`. It works on the boards Emu68 runs on, including the
+The Raspberry Pi side is read from the Emu68 DeviceTree (`devicetree.resource`) and from the VideoCore mailbox, reached
+through `mailbox.resource` of the Emu68 ROM. It works on the boards Emu68 runs on, including the
 Compute Module 5 (Pi 5 family).
 
 ## Usage
@@ -84,7 +84,7 @@ Reference DeviceTree dumps of a CM5, a CM4 and a Pi 4B (serial numbers and MAC a
 |---|---|
 | `src/Main.c` | arguments (`ReadArgs`), the dispatch of the options, `HELP` |
 | `src/Emu68Info.c` | the options that read the Raspberry Pi and Emu68 |
-| `src/MailBox.c` | the VideoCore mailbox: finding it, the messages, the timeout |
+| `src/MailBox.c` | the messages to the VideoCore, through `mailbox.resource` |
 | `src/Amiga.c` | the options that read the emulated Amiga |
 | `src/Board.c` | board detection and the board name from the DeviceTree |
 | `src/DeviceTree.c` | helpers over `devicetree.resource` |

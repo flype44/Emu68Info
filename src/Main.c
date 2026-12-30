@@ -276,7 +276,6 @@ int main(int argc, char ** argv)
 		}
 	}
 
-	mbox_exit();
 
 	FreeArgs(rdargs);
 	

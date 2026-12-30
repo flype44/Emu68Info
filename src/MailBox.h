@@ -48,9 +48,9 @@
  ** 
  **********************************************************/
 
-/* m68k address of the mailbox registers, NULL until mbox_init() found it */
+/* mailbox.resource, NULL until mbox_init() opened it */
 
-extern APTR MailBox;
+extern APTR MailboxBase;
 
 /**********************************************************
  ** 
@@ -61,7 +61,6 @@ extern APTR MailBox;
 BOOL mbox_init(void);
 BOOL mbox_failed(void);
 BOOL mbox_not_found(void);
-void mbox_exit(void);
 
 BOOL mbox_get_board_macaddr(ULONG *a, ULONG *b);
 BOOL mbox_get_board_revision(ULONG *a);

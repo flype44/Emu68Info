@@ -1,7 +1,7 @@
 # Emu68Info: working notes (lean)
 
 AmigaOS 3.x CLI tool for PiStorm / Emu68 (Pi 3, Pi 4, CM4, Pi 5 family): prints the Raspberry Pi, Emu68 and the emulated
-Amiga. Read only on purpose (writes belong to EmuControl). Its own VideoCore mailbox code, no `mailbox.resource`.
+Amiga. Read only on purpose (writes belong to EmuControl). The VideoCore is reached through `mailbox.resource`.
 Details for users: `README.md`.
 
 ## Working rules
@@ -24,15 +24,13 @@ removes the generated files and nothing else. Heredocs eat `\n`: write patch scr
 ## Design
 
 - Sources in `src/`, headers of the resources in `include/`, notes in `docs/` (`docs/CM5.md`). `CMakeLists.txt` (+ `cmake/toolchain.cmake`) and the `Makefile` build the same files.
-- `src/MailBox.c`: `mbox_find()` takes the m68k address from the `mbox-reg` property of a node below `/emu68` (Emu68 on the
-  Pi 5 family), else translates `/aliases/mailbox` with the `ranges` of its parent node (Pi 3, Pi 4). One tag per message
-  for the board model and revision (the Pi 5 firmware drops the tag that follows the board model one). A transaction that
-  does not finish in 3 seconds marks the mailbox dead for the run; `mbox_failed()` turns into `RETURN_ERROR`.
+- `src/MailBox.c`: the messages go through `MB_RawCommand()` of `mailbox.resource` (Emu68 ROM), in the byte order of the CPU
+  (strings come back swapped by words). The tool does not require the resource: what the DeviceTree tells stays available
+  without it. One tag per message for the board revision (the Pi 5 firmware drops the tag that follows the board model
+  one). After a request without answer `mbox_failed()` turns into `RETURN_ERROR`.
 - Every getter returns a BOOL: FALSE when the mailbox is dead or the firmware refused the property (its reply codes are
-  read in `mbox_answered`). A caller never prints a value after a FALSE. The reply is matched to the request by its
-  address; the request buffer is allocated in Fast RAM and kept after a timeout (the firmware may still write into it).
-  Diagnostics go to stderr. Nothing is locked against other users of the mailbox (VideoCore.card, eMMC, WiFi...): their
-  replies cannot be given back if the tool reads one, only a lock shared with them would avoid that.
+  read in `mbox_answered`). A caller never prints a value after a FALSE. Diagnostics go to stderr. The resource serialises the
+  requests of those who use it.
 - The board revision comes from `/system/linux,revision` of the DeviceTree, and from the mailbox when it is missing.
 - "Over-Voltage" is bit 31 of the revision code: 0 means allowed. There is no "Turbo-Mode" line: Emu68 puts the ARM clock
   at its maximum at boot, so the firmware always answers "enabled". The firmware's max voltage ignores `over_voltage`,

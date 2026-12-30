@@ -208,12 +208,12 @@ ULONG GetCmdLine(VOID)
 {
 	PrintTitle("Raspberry Pi firmware command line:");
 	
-	if (!MailBox)
+	if (!MailboxBase)
 	{
 		mbox_init();
 	}
 	
-	if (MailBox)
+	if (MailboxBase)
 	{
 		STRPTR s, a, b;
 		
@@ -426,12 +426,12 @@ ULONG GetClockRate(VOID)
 {
 	ULONG result = 0;
 	
-	if (!MailBox)
+	if (!MailboxBase)
 	{
 		mbox_init();
 	}
 	
-	if (MailBox)
+	if (MailboxBase)
 	{
 		// ARM clock id
 		
@@ -454,12 +454,12 @@ ULONG GetClockRates(VOID)
 {
 	PrintTitle("Raspberry Pi clock information:");
 	
-	if (!MailBox)
+	if (!MailboxBase)
 	{
 		mbox_init();
 	}
 	
-	if (MailBox)
+	if (MailboxBase)
 	{
 		ULONG id;
 		
@@ -792,12 +792,12 @@ ULONG GetFirmware(VOID)
 {
 	ULONG result = RETURN_WARN;
 	
-	if (!MailBox)
+	if (!MailboxBase)
 	{
 		mbox_init();
 	}
 	
-	if (MailBox)
+	if (MailboxBase)
 	{
 		LONG t;
 
@@ -880,12 +880,12 @@ ULONG GetBoard(VOID)
 {
 	PrintTitle("Raspberry Pi model information:");
 	
-	if (!MailBox)
+	if (!MailboxBase)
 	{
 		mbox_init();
 	}
 	
-	if (MailBox)
+	if (MailboxBase)
 	{
 		ULONG a, b, c, d;
 		ULONG overVoltage;
@@ -1166,12 +1166,12 @@ ULONG GetMacAddress(VOID)
 {
 	ULONG result = RETURN_WARN;
 	
-	if (!MailBox)
+	if (!MailboxBase)
 	{
 		mbox_init();
 	}
 	
-	if (MailBox)
+	if (MailboxBase)
 	{
 		ULONG a, b;
 		
@@ -1206,12 +1206,12 @@ ULONG GetPowerState(VOID)
 	
 	PrintTitle("Raspberry Pi power information:");
 	
-	if (!MailBox)
+	if (!MailboxBase)
 	{
 		mbox_init();
 	}
 	
-	if (MailBox)
+	if (MailboxBase)
 	{
 		ULONG id, a, b;
 		ULONG shown = 0;
@@ -1286,12 +1286,12 @@ ULONG GetSerialNumber(VOID)
 {
 	ULONG result = RETURN_WARN;
 	
-	if (!MailBox)
+	if (!MailboxBase)
 	{
 		mbox_init();
 	}
 	
-	if (MailBox)
+	if (MailboxBase)
 	{
 		ULONG a, b;
 		if (!mbox_get_board_serial(&a, &b))
@@ -1319,12 +1319,12 @@ ULONG GetTemperature(VOID)
 	
 	PrintTitle("Raspberry Pi temperature (celcius) information:");
 	
-	if (!MailBox)
+	if (!MailboxBase)
 	{
 		mbox_init();
 	}
 	
-	if (MailBox)
+	if (MailboxBase)
 	{
 		ULONG id;
 		
@@ -1408,12 +1408,12 @@ ULONG GetVoltage(VOID)
 	
 	PrintTitle("Raspberry Pi voltage (millivolts) information:");
 	
-	if (!MailBox)
+	if (!MailboxBase)
 	{
 		mbox_init();
 	}
 	
-	if (MailBox)
+	if (MailboxBase)
 	{
 		ULONG id, revision;
 		
