@@ -1543,10 +1543,11 @@ ULONG GetPowerState(VOID)
 			"I2C2",     // 0x06
 			"SPI",      // 0x07
 			"CCP2TX",   // 0x08
-			"Unknown",  // 0x09
 		};
 		
-		for (id = 0; id < 16; id++)
+		/* The ids above 8 have no name: there is nothing to say about them */
+		
+		for (id = 0; id < sizeof(device) / sizeof(device[0]); id++)
 		{
 			if (!mbox_get_power_state(id, &a, &b))
 			{
@@ -1572,7 +1573,7 @@ ULONG GetPowerState(VOID)
 
 				printf("| %02ld | %-11s | %-7s | %5ld us |\n",
 					id,
-					id < 9 ? device[id] : device[9],
+					device[id],
 					(a & 1) ? "Yes" : "No",
 					b);
 			}
