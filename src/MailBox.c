@@ -518,35 +518,41 @@ BOOL mbox_get_board_macaddr(
 BOOL mbox_get_board_revision(
 	ULONG *a) // board revision code
 {
-	ULONG *m = MBOX_REQUEST();             // m[] addr
-	ULONG  n = MBOX_SIZE(4);               // m[] size
 	ULONG  revision = 0;
-	
-	// Only the revision: the board model tag is obsolete, the Pi 5 firmware
-	// does not support it and drops the tags that travel with it
-	
-	m[0] = LE32(n);                        // Message size in bytes
-	m[1] = 0;                              // Process request
-	m[2] = LE32(TAG_GET_BOARD_REVISION);   // Tag identifier
-	m[3] = LE32(4);                        // Response size in bytes
-	m[4] = 0;                              // Request
-	m[5] = 0;                              // Response[0]: revision
-	m[6] = 0;                              // End of message
-	
-	if (MBOX_SEND())                       // Send request
+
+	/* Without a mailbox there is no buffer: a request would be written at address 0 */
+
+	if (MailBox)
 	{
-		revision = LE32(m[5]);
+		ULONG *m = MBOX_REQUEST();             // m[] addr
+		ULONG  n = MBOX_SIZE(4);               // m[] size
+
+		// Only the revision: the board model tag is obsolete, the Pi 5 firmware
+		// does not support it and drops the tags that travel with it
+
+		m[0] = LE32(n);                        // Message size in bytes
+		m[1] = 0;                              // Process request
+		m[2] = LE32(TAG_GET_BOARD_REVISION);   // Tag identifier
+		m[3] = LE32(4);                        // Response size in bytes
+		m[4] = 0;                              // Request
+		m[5] = 0;                              // Response[0]: revision
+		m[6] = 0;                              // End of message
+
+		if (MBOX_SEND())                       // Send request
+		{
+			revision = LE32(m[5]);
+		}
 	}
-	
+
 	// The revision code is also in the DeviceTree, as Linux reads it
-	
+
 	if (revision == 0)
 	{
 		revision = GetPropInt("/system", "linux,revision");
 	}
-	
+
 	if (a) *a = revision;                  // board revision
-	
+
 	return (revision != 0);
 }
 
