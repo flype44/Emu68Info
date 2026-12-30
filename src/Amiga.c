@@ -151,8 +151,8 @@ STATIC VOID GetAmigaCPU(VOID)
 	SPrintFrequency(cpuRate, cpu, FALSE);
 	SPrintFrequency(fpuRate, fpu, FALSE);
 	
-	printf("CPU model      : %s @ %s\n", cpuModel, cpuRate);
-	printf("FPU model      : %s @ %s\n", fpuModel, fpuRate);
+	printf("CPU model      : %s @ %s (estimate)\n", cpuModel, cpuRate);
+	printf("FPU model      : %s @ %s (estimate)\n", fpuModel, fpuRate);
 	
 	printf("CPU VBR        : 0x%08lx (Located in %s ram)\n", 
 		vbr, vbr ? "Fast" : "Chip");
