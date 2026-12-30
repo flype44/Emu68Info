@@ -30,6 +30,7 @@
 #include "DeviceTree.h"
 #include "MailBox.h"
 #include "Emu68Info.h"
+#include "PowerPC.h"
 
 /********************************************************************
  * 
@@ -67,6 +68,7 @@ MINOR/S,\
 MODULES/S,\
 PATCH/S,\
 POWERSTATE/S,\
+PPC=POWERPC/S,\
 SERIALNUMBER/S,\
 TEMPERATURE/S,\
 UPTIME/S,\
@@ -133,6 +135,7 @@ STATIC ULONG Usage(VOID)
 	"MODULES            : Get System Module information\n"
 	"PATCH              : Get Emu68  Patch version (MAJOR.MINOR.PATCH)\n"
 	"POWERSTATE         : Get RPi    Power information\n"
+	"PPC=POWERPC        : Get PowerPC information (calls the PowerPC)\n"
 	"SERIALNUMBER       : Get RPi    Serial-Number\n"
 	"TEMPERATURE        : Get RPi    Temperature information\n"
 	"UPTIME             : Get RPi    UpTime ($RC)\n"
@@ -247,6 +250,7 @@ int main(int argc, char ** argv)
 		if (opts[OPT_JIT          ]) result = GetJIT();
 		if (opts[OPT_MACADDRESS   ]) result = GetMacAddress();
 		if (opts[OPT_POWERSTATE   ]) result = GetPowerState();
+		if (opts[OPT_PPC          ]) result = GetPowerPC();
 		if (opts[OPT_SERIALNUMBER ]) result = GetSerialNumber();
 		if (opts[OPT_TEMPERATURE  ]) result = GetTemperature();
 		if (opts[OPT_UPTIME       ]) result = GetBootTime();

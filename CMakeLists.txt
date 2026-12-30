@@ -35,6 +35,7 @@ add_executable(Emu68Info
     src/DeviceTree.c
     src/MailBox.c
     src/Emu68Info.c
+    src/PowerPC.c
     ${ASSEMBLY_O}
 )
 

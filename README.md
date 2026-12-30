@@ -52,6 +52,7 @@ The complete output of `Emu68Info HELP`:
     MODULES            : Get System Module information
     PATCH              : Get Emu68  Patch version (MAJOR.MINOR.PATCH)
     POWERSTATE         : Get RPi    Power information
+    PPC=POWERPC        : Get PowerPC information (calls the PowerPC)
     SERIALNUMBER       : Get RPi    Serial-Number
     TEMPERATURE        : Get RPi    Temperature information
     UPTIME             : Get RPi    UpTime ($RC)
@@ -85,6 +86,7 @@ Reference DeviceTree dumps of a CM5, a CM4 and a Pi 4B (serial numbers and MAC a
 | `src/Main.c` | arguments (`ReadArgs`), the dispatch of the options, `HELP` |
 | `src/Emu68Info.c` | the options that read the Raspberry Pi and Emu68 |
 | `src/MailBox.c` | the messages to the VideoCore, through `mailbox.resource` |
+| `src/PowerPC.c` | the PowerPC JIT, through `powerpc.library` |
 | `src/Amiga.c` | the options that read the emulated Amiga |
 | `src/Board.c` | board detection and the board name from the DeviceTree |
 | `src/DeviceTree.c` | helpers over `devicetree.resource` |

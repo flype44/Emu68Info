@@ -18,7 +18,7 @@ ASFLAGS = -Fhunk -m68020 -m68882 -quiet
 
 SRC     = src
 BUILD   = build
-OBJECTS = $(BUILD)/Main.o $(BUILD)/Core.o $(BUILD)/Amiga.o $(BUILD)/Board.o $(BUILD)/DeviceTree.o $(BUILD)/Assembly.o $(BUILD)/MailBox.o $(BUILD)/Emu68Info.o
+OBJECTS = $(BUILD)/Main.o $(BUILD)/Core.o $(BUILD)/Amiga.o $(BUILD)/Board.o $(BUILD)/DeviceTree.o $(BUILD)/Assembly.o $(BUILD)/MailBox.o $(BUILD)/Emu68Info.o $(BUILD)/PowerPC.o
 
 all: $(BUILD)/Emu68Info
 
