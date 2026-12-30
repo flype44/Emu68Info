@@ -1199,6 +1199,7 @@ ULONG GetPowerState(VOID)
 	if (MailBox)
 	{
 		ULONG id, a, b;
+		ULONG shown = 0;
 		
 		static STRPTR device[] = {
 			"SD Card",  // 0x00
@@ -1213,18 +1214,6 @@ ULONG GetPowerState(VOID)
 			"Unknown",  // 0x09
 		};
 		
-		printf("| %-2s | %-11s | %-7s | %-8s |\n",
-			"Id",
-			"Unit",
-			"Powered",
-			"Timing");   /* microseconds: the wait after powering the device on */
-		
-		printf("+%s+%s+%s+%s+\n", 
-			"----",
-			"-------------",
-			"---------",
-			"----------");
-
 		for (id = 0; id < 16; id++)
 		{
 			if (!mbox_get_power_state(id, &a, &b))
@@ -1234,6 +1223,21 @@ ULONG GetPowerState(VOID)
 
 			if (1 - ((a >> 1) & 1)) // Exists ?
 			{
+				if (shown++ == 0)
+				{
+					printf("| %-2s | %-11s | %-7s | %-8s |\n",
+						"Id",
+						"Unit",
+						"Powered",
+						"Timing");   /* microseconds: the wait after powering the device on */
+
+					printf("+%s+%s+%s+%s+\n",
+						"----",
+						"-------------",
+						"---------",
+						"----------");
+				}
+
 				printf("| %02ld | %-11s | %-7s | %5ld us |\n",
 					id,
 					id < 9 ? device[id] : device[9],
@@ -1242,9 +1246,16 @@ ULONG GetPowerState(VOID)
 			}
 		}
 		
+		if (shown)
+		{
+			result = RETURN_OK;
+		}
+		else
+		{
+			printf("The firmware of this board does not report the power state of its devices.\n");
+		}
+
 		printf("\n");
-		
-		result = RETURN_OK;
 	}
 	
 	return (result);
