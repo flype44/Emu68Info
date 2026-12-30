@@ -1362,12 +1362,12 @@ ULONG GetVoltage(VOID)
 				((revision >> 31) & 1) ? "not " : "");
 		}
 		
-		printf("| %-2s | %-11s | %-9s | %-9s | %-9s |\n", 
+		printf("| %-2s | %-11s | %-9s | %-9s | %-9s |\n",
 			"Id",
 			"Unit",
 			"Measured",
 			"Min/idle",
-			"Max safe");
+			"Maximum");   /* what the firmware answers: it ignores over_voltage */
 		
 		printf("+%s+%s+%s+%s+%s+\n", 
 			"----",
