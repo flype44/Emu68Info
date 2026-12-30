@@ -1121,14 +1121,20 @@ ULONG GetBoard(VOID)
 		
 		if (GetPropStr(scratch1, "/chosen", "bootargs"))
 		{
-			if (mbox_get_clock_rate(9, &a, &b, &c, &d))
+			printf("Frame-Size       : %ld x %ld",
+				GetField(scratch1, ".fbwidth=",  10),
+				GetField(scratch1, ".fbheight=", 10));
+			
+			/* On BCM2711 the PIXEL clock is not the one of the HDMI output
+			   (81 MHz for a 1920x1200 picture sent at 155 MHz) */
+			
+			if (processor != 3 && mbox_get_clock_rate(9, &a, &b, &c, &d))
 			{
 				SPrintFrequency(scratch2, b, FALSE);
-				printf("Frame-Size       : %ld x %ld @ %s\n",
-					GetField(scratch1, ".fbwidth=",  10),
-					GetField(scratch1, ".fbheight=", 10),
-					scratch2);
+				printf(" @ %s", scratch2);
 			}
+			
+			printf("\n");
 		}
 		
 		printf("Hardware         : %s\n", 
