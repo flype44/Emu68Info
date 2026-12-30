@@ -547,6 +547,48 @@ ULONG GetClockRates(VOID)
 
 /**********************************************************
  ** 
+ ** SPrint64()
+ ** 
+ ** A 64-bit counter given as two halves, in decimal: a long
+ ** division by 10 over 16-bit digits. Returns the start of
+ ** the text, which ends at the end of the buffer.
+ ** 
+ **********************************************************/
+
+STATIC STRPTR SPrint64(UBYTE * buf, ULONG size, ULONG hi, ULONG lo)
+{
+	UBYTE * p = buf + size - 1;
+	UWORD digit[4];
+	ULONG i, rest;
+	
+	digit[0] = hi >> 16;
+	digit[1] = hi;
+	digit[2] = lo >> 16;
+	digit[3] = lo;
+	
+	*p = '\0';
+	
+	do
+	{
+		rest = 0;
+		
+		for (i = 0; i < 4; i++)
+		{
+			ULONG value = (rest << 16) | digit[i];
+			
+			digit[i] = value / 10;
+			rest = value % 10;
+		}
+		
+		*--p = '0' + rest;
+	}
+	while (digit[0] | digit[1] | digit[2] | digit[3]);
+	
+	return (p);
+}
+
+/**********************************************************
+ ** 
  ** GetCounters()
  ** 
  **********************************************************/
@@ -597,9 +639,9 @@ ULONG GetCounters(VOID)
 	SPrintFrequency(buffer, cnt_frq, FALSE);
 	
 	printf("Counter frequency        : %s\n", buffer);
-	printf("Counter running value    : %04lu.%010lu ticks\n",  cnt_val_hi, cnt_val_lo);
-	printf("Counter executed M68k    : %04lu.%010lu instr.\n", cnt_68k_hi, cnt_68k_lo);
-	printf("Counter executed ARM     : %04lu.%010lu instr.\n", cnt_arm_hi, cnt_arm_lo);
+	printf("Counter running value    : %s ticks\n",  SPrint64(buffer, sizeof(buffer), cnt_val_hi, cnt_val_lo));
+	printf("Counter executed M68k    : %s instr.\n", SPrint64(buffer, sizeof(buffer), cnt_68k_hi, cnt_68k_lo));
+	printf("Counter executed ARM     : %s instr.\n", SPrint64(buffer, sizeof(buffer), cnt_arm_hi, cnt_arm_lo));
 	printf("\n");
 	
 	return (RETURN_OK);
