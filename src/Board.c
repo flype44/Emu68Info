@@ -25,6 +25,8 @@
 #include "Assembly.h"
 #include "DeviceTree.h"
 
+extern APTR DeviceTreeBase;
+
 /**********************************************************
  ** 
  ** DetectBoard()
@@ -34,7 +36,14 @@
 ULONG DetectBoard(VOID)
 {
 	ULONG result = RETURN_FAIL;
-	
+
+	/* The DeviceTree of Emu68 first: without PiStorm there may be no Emu68 ROM board */
+
+	if ((DeviceTreeBase = (APTR)OpenResource(DEVICETREENAME)) && DT_OpenKey("/emu68"))
+	{
+		return (RETURN_OK);
+	}
+
 	if (ExpansionBase = (struct ExpansionBase *)OpenLibrary(EXPANSIONNAME, 0L))
 	{
 		struct ConfigDev * cd;
