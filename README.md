@@ -17,6 +17,8 @@ Compute Module 5 (Pi 5 family).
     Emu68Info AMIGA
     Emu68Info TEMPERATURE VOLTAGE
 
+[Emu68Info.help](Emu68Info.help) is the full description, in the manner of the AmigaOS command help files.
+
 `Emu68Info HELP` lists the options. Those marked `($RC)` also return their value as the return code.
 With several options, the return code is that of the last one run, in the order of the program and not of the
 command line: ask for a `($RC)` value on its own.
