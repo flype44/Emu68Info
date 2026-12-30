@@ -199,8 +199,8 @@ STATIC ULONG GetAmigaAkiko(VOID)
 STATIC CONST_STRPTR AttnNames[16] = { 
 	"010", "020", "030", "040", 
 	"881", "882", "FPU40", "060", 
-	"BIT8", "BIT9", "BIT10", "BIT11", 
-	"BIT12", "ADDR32", "MMU", "FPU"
+	"BIT8", "BIT9", "080", "BIT11", 
+	"BIT12", "ADDR32", "MMU", "PRIVATE"
 };
 
 STATIC VOID GetAmigaAttn(VOID)
