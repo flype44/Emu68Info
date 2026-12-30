@@ -5,7 +5,7 @@
 
 #define APP_NAME        "Emu68Info"
 #define APP_DATE        "30.12.2026"
-#define APP_VERSION     "2.0"
+#define APP_VERSION     "2.0.1"
 #define APP_AUTHOR      "Philippe CARPENTIER"
 #define APP_DESCRIPTION "AmigaOS CLI tool for PiStorm/Emu68 1.1+"
 #define APP_VERSTRING   "$VER: " APP_NAME " " APP_VERSION " (" APP_DATE ") [GCC 6.5] " APP_AUTHOR

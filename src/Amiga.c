@@ -441,7 +441,7 @@ ULONG GetMemList(VOID)
 	
 	fputs("\n" ANSI_B "AmigaOS Exec memory list:" ANSI_N "\n\n", stdout);
 	
-	printf("| %-9s | %-16s | %4s | %-9s | %-9s | %-5s | %10s |\n", 
+	printf("| %-9s | %-19s | %4s | %-9s | %-9s | %-5s | %10s |\n", 
 		"Address",
 		"Name",
 		"Pri",
@@ -452,7 +452,7 @@ ULONG GetMemList(VOID)
 	
 	printf("+%s+%s+%s+%s+%s+%s+%s+\n", 
 		"-----------",
-		"------------------",
+		"---------------------",
 		"------",
 		"-----------",
 		"-----------",
@@ -483,7 +483,7 @@ ULONG GetMemList(VOID)
 	{
 		SPrintSize(scratch, snap[i].upper + 1 - snap[i].lower, TRUE);
 
-		printf("| $%08lx | %-16s | %4ld | $%08lx | $%08lx | $%04lx | %10s |\n",
+		printf("| $%08lx | %-19.19s | %4ld | $%08lx | $%08lx | $%04lx | %10s |\n",
 			snap[i].addr,
 			snap[i].name,
 			snap[i].pri,
