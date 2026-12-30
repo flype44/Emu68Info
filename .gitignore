@@ -11,3 +11,6 @@ local/
 # Editor settings and stray files
 /.vscode/
 a.out
+
+# Local working notes
+CLAUDE.md
