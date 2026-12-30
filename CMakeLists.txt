@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.14.0)
-project(Emu68Info VERSION 1.9.0 LANGUAGES C)
+project(Emu68Info VERSION 2.0.0 LANGUAGES C)
 
 # The version shown to the user is APP_VERSTRING in src/Main.h; the one above only names the project.
 #

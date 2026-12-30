@@ -23,7 +23,7 @@ command line: ask for a `($RC)` value on its own.
 
 The complete output of `Emu68Info HELP`:
 
-    Emu68Info 1.9 (30.12.2026) [GCC 6.5] Philippe CARPENTIER
+    Emu68Info 2.0 (30.12.2026) [GCC 6.5] Philippe CARPENTIER
 
     HELP               : Get this help
     AMIGA              : Get System Amiga information
