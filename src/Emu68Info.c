@@ -1258,9 +1258,9 @@ ULONG GetMacAddress(VOID)
  ** 
  ** GetMacAddresses()
  ** 
- ** The device tree first; the mailbox for the Ethernet one
- ** when the tree holds zeros (CM5); the SANA-II driver for
- ** WiFi, which neither of them knows.
+ ** The device tree first, where the firmware writes the
+ ** addresses of the board at boot. Without them: the mailbox
+ ** for Ethernet, the SANA-II driver for WiFi.
  ** 
  **********************************************************/
 
