@@ -216,7 +216,7 @@ ULONG GetBoardRevision(VOID)
 
 ULONG GetCmdLine(VOID)
 {
-	PrintTitle("Raspberry Pi CMDLINE content:");
+	PrintTitle("Raspberry Pi firmware command line:");
 	
 	if (!MailBox)
 	{

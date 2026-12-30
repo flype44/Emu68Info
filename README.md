@@ -34,7 +34,7 @@ The complete output of `Emu68Info HELP`:
     CHIPSET            : Get RPi    Chipset
     CLOCKRATE          : Get RPi    ARM clock rate in MHz ($RC)
     CLOCKRATES         : Get RPi    Clock rates
-    CMDLINE            : Get RPi    CmdLine.txt
+    CMDLINE            : Get RPi    Firmware command line
     COUNTERS           : Get Emu68  Counters information
     CPU                : Get RPi    CPU model
     DEBUG              : Get Emu68  Debug information

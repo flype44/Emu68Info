@@ -115,7 +115,7 @@ STATIC ULONG Usage(VOID)
 	"CHIPSET            : Get RPi    Chipset\n"
 	"CLOCKRATE          : Get RPi    ARM clock rate in MHz ($RC)\n"
 	"CLOCKRATES         : Get RPi    Clock rates\n"
-	"CMDLINE            : Get RPi    CmdLine.txt\n"
+	"CMDLINE            : Get RPi    Firmware command line\n"
 	"COUNTERS           : Get Emu68  Counters information\n"
 	"CPU                : Get RPi    CPU model\n"
 	"DEBUG              : Get Emu68  Debug information\n"
