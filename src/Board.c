@@ -5,6 +5,7 @@
  ********************************************************************/
 
 #include <stdio.h>
+#include <string.h>
 
 #include <dos/dos.h>
 #include <exec/exec.h>
@@ -26,6 +27,28 @@
 #include "DeviceTree.h"
 
 extern APTR DeviceTreeBase;
+
+/**********************************************************
+ **
+ ** HasChipset()
+ **
+ ** FALSE on Emu68 without PiStorm (variant "none"): there is
+ ** no Amiga behind it, the chip registers mean nothing
+ **
+ **********************************************************/
+
+BOOL HasChipset(VOID)
+{
+	STATIC UBYTE variant[PROPSTR_SIZE];
+
+	if ((DeviceTreeBase = (APTR)OpenResource(DEVICETREENAME)) &&
+		GetPropStr(variant, "/emu68", "variant"))
+	{
+		return (strcmp(variant, "none") != 0);
+	}
+
+	return (TRUE);
+}
 
 /**********************************************************
  ** 

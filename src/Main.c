@@ -145,6 +145,21 @@ STATIC ULONG Usage(VOID)
 
 /********************************************************************
  *
+ * NoChipset()
+ *
+ * CHIPID and DENISEID without custom chips: WARN, which is no chip ID
+ *
+ ********************************************************************/
+
+STATIC ULONG NoChipset(VOID)
+{
+	printf("No custom chipset on this machine.\n");
+
+	return (RETURN_WARN);
+}
+
+/********************************************************************
+ *
  * NeedsDeviceTree()
  *
  * The options that read nothing from devicetree.resource (and so
@@ -218,14 +233,14 @@ int main(int argc, char ** argv)
 		if (opts[OPT_BOARDID      ]) result = GetBoardId();
 		if (opts[OPT_BOARDREVISION]) result = GetBoardRevision();
 		if (opts[OPT_BOOTARGS     ]) result = GetBootArgs();
-		if (opts[OPT_CHIPID       ]) result = GetChipId();
+		if (opts[OPT_CHIPID       ]) result = HasChipset() ? GetChipId() : NoChipset();
 		if (opts[OPT_CHIPSET      ]) result = GetChipset();
 		if (opts[OPT_CLOCKRATE    ]) result = GetClockRate();
 		if (opts[OPT_CLOCKRATES   ]) result = GetClockRates();
 		if (opts[OPT_CMDLINE      ]) result = GetCmdLine();
 		if (opts[OPT_COUNTERS     ]) result = GetCounters();
 		if (opts[OPT_DEBUG        ]) result = GetDebug();
-		if (opts[OPT_DENISEID     ]) result = GetDeniseId();
+		if (opts[OPT_DENISEID     ]) result = HasChipset() ? GetDeniseId() : NoChipset();
 		if (opts[OPT_DMA          ]) result = GetDMAChannels();
 		if (opts[OPT_GITHASH      ]) result = GetGitHash();
 		if (opts[OPT_IDSTRING     ]) result = GetIdString();

@@ -509,12 +509,21 @@ ULONG GetAmiga(VOID)
 	GetAmigaCPU();
 	GetAmigaAttn();
 	GetAmigaClocks();
-	GetAmigaChip();
-	GetAmigaDenise();
-	GetAmigaChipRevBits();
-	GetAmigaDisplayFlags();
-	GetAmigaPaula();
-	GetAmigaAkiko();
+	if (HasChipset())
+	{
+		GetAmigaChip();
+		GetAmigaDenise();
+		GetAmigaChipRevBits();
+		GetAmigaDisplayFlags();
+		GetAmigaPaula();
+		GetAmigaAkiko();
+	}
+	else
+	{
+		printf("Chipset        : none (Emu68 without PiStorm)\n");
+		GetAmigaDisplayFlags();
+	}
+
 	GetAmigaMemory();
 
 	fputs("\n", stdout);

@@ -13,6 +13,8 @@
 #define EMU68_PRODUCT_UNICAM     (0x70)
 
 ULONG DetectBoard(VOID);
+BOOL  HasChipset(VOID);
+BOOL  HasChipset(VOID);
 ULONG GetBoardCPU(VOID);
 ULONG GetBoardName(VOID);
 
