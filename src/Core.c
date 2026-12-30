@@ -76,7 +76,7 @@ VOID SPrintFrequency(UBYTE *buf, ULONG value, BOOL align)
 		if (i == 0)
 		{
 			snprintf(buf, 32,
-				align ? "%3lu %3s" : "%lu %3s",
+				align ? "%5lu %3s" : "%lu %3s",
 				value, units[i]);
 		}
 		else
