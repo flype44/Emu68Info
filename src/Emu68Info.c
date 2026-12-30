@@ -648,7 +648,15 @@ ULONG GetDebug(VOID)
  ** "brcm,dma-channel-mask", one level below a bus (/soc,
  ** /scb, /axi). "reg" tells which channels a node holds (one
  ** every 0x100 bytes) and their bus addresses, the mask which
- ** of them are free for the CPU. The firmware of the Pi 5
+ ** of them are free for the CPU, "compatible" their type:
+ **
+ ** - brcm,bcm2835-dma: the channels 7 and above are Lite
+ **   engines (BCM2835 and BCM2711 datasheets)
+ ** - brcm,bcm2711-dma: DMA4 engines
+ ** - brcm,bcm2712-dma: the channels 6 and above are 40 bit
+ **   ones (Linux bcm2835-dma.c)
+ **
+ ** The firmware of the Pi 5
  ** family does not answer the mailbox property.
  **
  **********************************************************/
@@ -656,10 +664,26 @@ ULONG GetDebug(VOID)
 #define DMA_CHANNELS (16)
 #define DMA_STRIDE   (0x100)
 
+STATIC CONST_STRPTR GetDMAType(CONST_STRPTR compatible, ULONG id)
+{
+	if (compatible && !strcmp(compatible, "brcm,bcm2711-dma"))
+	{
+		return ("DMA4");
+	}
+
+	if (compatible && !strcmp(compatible, "brcm,bcm2712-dma"))
+	{
+		return (id >= 6 ? "40-bit" : "DMA");
+	}
+
+	return (id >= 7 ? "DMA Lite" : "DMA");
+}
+
 ULONG GetDMAChannels(VOID)
 {
 	ULONG addr_low[DMA_CHANNELS];
 	ULONG addr_high[DMA_CHANNELS];
+	CONST_STRPTR type[DMA_CHANNELS];
 	ULONG present = 0;
 	ULONG mask = 0;
 	ULONG id;
@@ -681,6 +705,7 @@ ULONG GetDMAChannels(VOID)
 			{
 				APTR msk = DT_FindProperty(node, "brcm,dma-channel-mask");
 				APTR prop = DT_FindProperty(node, "reg");
+				APTR cmp = DT_FindProperty(node, "compatible");
 				CONST ULONG * reg;
 				ULONG low, high, first, last;
 
@@ -703,6 +728,7 @@ ULONG GetDMAChannels(VOID)
 					present |= 1UL << id;
 					addr_low[id] = (low & ~0xfffUL) + id * DMA_STRIDE;
 					addr_high[id] = high;
+					type[id] = GetDMAType(cmp ? DT_GetPropValue(cmp) : NULL, id);
 				}
 			}
 		}
@@ -717,13 +743,15 @@ ULONG GetDMAChannels(VOID)
 
 	printf("DMA mask : 0x%08lx\n\n", mask);
 
-	printf("| %-2s | %-8s | %-12s |\n",
+	printf("| %-2s | %-8s | %-8s | %-12s |\n",
 		"Id",
+		"Type",
 		"Status",
 		"Bus address");
 
-	printf("+%s+%s+%s+\n",
+	printf("+%s+%s+%s+%s+\n",
 		"----",
+		"----------",
 		"----------",
 		"--------------");
 
@@ -745,8 +773,8 @@ ULONG GetDMAChannels(VOID)
 			snprintf(address, sizeof(address), "0x%08lx", addr_low[id]);
 		}
 
-		printf("| %02ld | %-8s | %-12s |\n",
-			id, (mask & (1UL << id)) ? "Enabled" : "Disabled", address);
+		printf("| %02ld | %-8s | %-8s | %-12s |\n",
+			id, type[id], (mask & (1UL << id)) ? "Enabled" : "Disabled", address);
 	}
 
 	printf("\n");
