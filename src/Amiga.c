@@ -645,24 +645,7 @@ ULONG GetExpansion(VOID)
 	if (ExpansionBase = (struct ExpansionBase *)OpenLibrary(EXPANSIONNAME, 0L))
 	{
 		struct ConfigDev * cd = NULL;
-		
-		printf("| %-9s | %-4s | %-6s | %-4s | %-16s | %-34s | %10s |\n", 
-			"Address",
-			"Type",
-			"MID",
-			"PID",
-			"Manufacturer",
-			"Product description",
-			"Size");
-		
-		printf("+%s+%s+%s+%s+%s+%s+%s+\n", 
-			"-----------",
-			"------",
-			"--------",
-			"------",
-			"------------------",
-			"------------------------------------",
-			"------------");
+		ULONG boards = 0;
 		
 		while (cd = FindConfigDev(cd, -1, -1))
 		{
@@ -677,6 +660,27 @@ ULONG GetExpansion(VOID)
 			StrCpy(boardName, "Unknown");
 			StrCpy(boardSize, "Unknown");
 			StrCpy(boardType, "Unknown");
+			
+			if (boards++ == 0)
+			{
+				printf("| %-9s | %-4s | %-6s | %-4s | %-16s | %-34s | %10s |\n", 
+					"Address",
+					"Type",
+					"MID",
+					"PID",
+					"Manufacturer",
+					"Product description",
+					"Size");
+				
+				printf("+%s+%s+%s+%s+%s+%s+%s+\n", 
+					"-----------",
+					"------",
+					"--------",
+					"------",
+					"------------------",
+					"------------------------------------",
+					"------------");
+			}
 			
 			if (cd->cd_Rom.er_Manufacturer == EMU68_MANUFACTURER)
 			{
@@ -728,6 +732,11 @@ ULONG GetExpansion(VOID)
 				boardManu,
 				boardName,
 				boardSize);
+		}
+		
+		if (!boards)
+		{
+			printf("No expansion board.\n");
 		}
 		
 		CloseLibrary((struct Library *)ExpansionBase);
