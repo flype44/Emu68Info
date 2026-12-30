@@ -65,7 +65,7 @@ typedef struct {
 	STRPTR idString;
 } Module;
 
-#define MAXMODULES (17)
+#define MAXMODULES (19)
 
 UBYTE sModules[128];
 
@@ -83,8 +83,10 @@ Module Modules[] = {
 	{ MODULE_LIBRARY,  "minigl.library"     , 0, 0, 0, 0 },
 	{ MODULE_DEVICE,   "nvme.device"        , 0, 0, 0, 0 },
 	{ MODULE_LIBRARY,  "openpci.library"    , 0, 0, 0, 0 },
+	{ MODULE_LIBRARY,  "powerpc.library"    , 0, 0, 0, 0 },
 	{ MODULE_RESOURCE, "unicam.resource"    , 0, 0, 0, 0 },
 	{ MODULE_LIBRARY,  "VideoCore.card"     , 0, 0, 0, 0 },
+	{ MODULE_LIBRARY,  "warp.library"       , 0, 0, 0, 0 },
 	{ MODULE_DEVICE,   "wifipi.device"      , 0, 0, 0, 0 },
 	{ MODULE_DEVICE,   "xhci.device"        , 0, 0, 0, 0 },
 };
