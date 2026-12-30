@@ -34,6 +34,7 @@ ULONG GetGitHash(VOID);
 ULONG GetIdString(VOID);
 ULONG GetJIT(VOID);
 ULONG GetMacAddress(VOID);
+ULONG GetMacAddresses(VOID);
 ULONG GetPowerState(VOID);
 ULONG GetSerialNumber(VOID);
 ULONG GetTemperature(VOID);

@@ -46,6 +46,7 @@ The complete output of `Emu68Info HELP`:
     IDSTRING           : Get Emu68  IdString
     JIT                : Get Emu68  JIT information
     MACADDRESS         : Get RPi    MAC address
+    MACADDRESSES       : Get RPi    Ethernet, Bluetooth and WiFi addresses
     MAJOR              : Get Emu68  Major version (MAJOR.MINOR.PATCH)
     MEMLIST            : Get System Memory list
     MINOR              : Get Emu68  Minor version (MAJOR.MINOR.PATCH)

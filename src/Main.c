@@ -62,6 +62,7 @@ GITHASH/S,\
 IDSTRING/S,\
 JIT/S,\
 MACADDRESS/S,\
+MACADDRESSES/S,\
 MAJOR/S,\
 MEMLIST/S,\
 MINOR/S,\
@@ -129,6 +130,7 @@ STATIC ULONG Usage(VOID)
 	"IDSTRING           : Get Emu68  IdString\n"
 	"JIT                : Get Emu68  JIT information\n"
 	"MACADDRESS         : Get RPi    MAC address\n"
+	"MACADDRESSES       : Get RPi    Ethernet, Bluetooth and WiFi addresses\n"
 	"MAJOR              : Get Emu68  Major version (MAJOR.MINOR.PATCH)\n"
 	"MEMLIST            : Get System Memory list\n"
 	"MINOR              : Get Emu68  Minor version (MAJOR.MINOR.PATCH)\n"
@@ -249,6 +251,7 @@ int main(int argc, char ** argv)
 		if (opts[OPT_IDSTRING     ]) result = GetIdString();
 		if (opts[OPT_JIT          ]) result = GetJIT();
 		if (opts[OPT_MACADDRESS   ]) result = GetMacAddress();
+		if (opts[OPT_MACADDRESSES ]) result = GetMacAddresses();
 		if (opts[OPT_POWERSTATE   ]) result = GetPowerState();
 		if (opts[OPT_PPC          ]) result = GetPowerPC();
 		if (opts[OPT_SERIALNUMBER ]) result = GetSerialNumber();

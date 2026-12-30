@@ -11,6 +11,8 @@
 #include <time.h>
 
 #include <dos/dos.h>
+#include <dos/dosextens.h>
+#include <dos/dostags.h>
 #include <exec/exec.h>
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -1248,6 +1250,263 @@ ULONG GetMacAddress(VOID)
 		
 		result = RETURN_OK;
 	}
+	
+	return (result);
+}
+
+/**********************************************************
+ ** 
+ ** GetMacAddresses()
+ ** 
+ ** The device tree first; the mailbox for the Ethernet one
+ ** when the tree holds zeros (CM5); the SANA-II driver for
+ ** WiFi, which neither of them knows.
+ ** 
+ **********************************************************/
+
+/* The part of devices/sana2.h used here: the header is not part of
+   the NDK this compiler comes with */
+
+#define S2_GETSTATIONADDRESS (CMD_NONSTD + 1)
+
+struct IOSana2Req
+{
+	struct IORequest ios2_Req;
+	ULONG            ios2_WireError;
+	ULONG            ios2_PacketType;
+	UBYTE            ios2_SrcAddr[16];
+	UBYTE            ios2_DstAddr[16];
+	ULONG            ios2_DataLength;
+	APTR             ios2_Data;
+	APTR             ios2_StatData;
+	APTR             ios2_BufferManagement;
+};
+
+#define MAC_SIZE    (6)
+#define WIFI_DEVICE "wifipi.device"
+
+STATIC BOOL IsAddress(CONST UBYTE * mac)
+{
+	return (BOOL)((mac[0] | mac[1] | mac[2] | mac[3] | mac[4] | mac[5]) != 0);
+}
+
+STATIC VOID PrintAddress(CONST_STRPTR label, CONST UBYTE * mac)
+{
+	printf("%-15s: %02x:%02x:%02x:%02x:%02x:%02x\n", label,
+		mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+}
+
+/* The address property of the node an alias points to */
+
+STATIC BOOL GetTreeAddress(STRPTR alias, STRPTR property, UBYTE * mac)
+{
+	APTR prop;
+	
+	if (!GetPropStr(scratch2, "/aliases", alias))
+	{
+		return (FALSE);
+	}
+	
+	if (!(prop = GetProp(scratch2, property)) || DT_GetPropLen(prop) != MAC_SIZE)
+	{
+		return (FALSE);
+	}
+	
+	CopyMem((APTR)DT_GetPropValue(prop), mac, MAC_SIZE);
+	
+	return (IsAddress(mac));
+}
+
+/* The query is made by a process of its own: an OpenDevice() of the
+   driver does not return while another one is stuck in it */
+
+#define WIFI_TIMEOUT (5 * TICKS_PER_SECOND)
+
+STATIC UBYTE WiFiAddress[MAC_SIZE];
+STATIC CONST_STRPTR WiFiError;
+STATIC volatile BOOL WiFiDone;
+
+STATIC CONST_STRPTR QueryWiFiDriver(VOID)
+{
+	CONST_STRPTR why = "unknown (cannot open " WIFI_DEVICE ")";
+	struct MsgPort * port;
+	struct IOSana2Req * request;
+	
+	if (port = CreateMsgPort())
+	{
+		if (request = (struct IOSana2Req *)CreateIORequest(port, sizeof(*request)))
+		{
+			if (!OpenDevice(WIFI_DEVICE, 0, (struct IORequest *)request, 0))
+			{
+				request->ios2_Req.io_Command = S2_GETSTATIONADDRESS;
+				
+				if (!DoIO((struct IORequest *)request))
+				{
+					/* ios2_DstAddr: the address of the chip itself */
+					
+					CopyMem(request->ios2_DstAddr, WiFiAddress, MAC_SIZE);
+					
+					why = IsAddress(WiFiAddress) ? NULL : (CONST_STRPTR)"unknown (the driver has no address)";
+				}
+				
+				CloseDevice((struct IORequest *)request);
+			}
+			
+			DeleteIORequest((struct IORequest *)request);
+		}
+		
+		DeleteMsgPort(port);
+	}
+	
+	return (why);
+}
+
+STATIC VOID WiFiWorker(VOID)
+{
+	WiFiError = QueryWiFiDriver();
+	
+	/* Forbid() lasts until this process is gone: the code it runs in is
+	   not unloaded under its feet */
+	
+	Forbid();
+	WiFiDone = TRUE;
+}
+
+/* Returns NULL with the hardware address in mac, or why there is none.
+   The driver is asked only when another program has it open: a first
+   open would start the radio. */
+
+STATIC CONST_STRPTR GetWiFiAddress(UBYTE * mac)
+{
+	struct Library * device;
+	ULONG users = 0;
+	ULONG ticks;
+	
+	Forbid();
+	
+	if (device = (struct Library *)FindName(&SysBase->DeviceList, WIFI_DEVICE))
+	{
+		users = device->lib_OpenCnt;
+	}
+	
+	Permit();
+	
+	if (!device)
+	{
+		return ("unknown (" WIFI_DEVICE " is not loaded)");
+	}
+	
+	if (!users)
+	{
+		return ("unknown (" WIFI_DEVICE " is not in use)");
+	}
+	
+	WiFiDone = FALSE;
+	
+	if (!CreateNewProcTags(
+		NP_Entry,     (ULONG)WiFiWorker,
+		NP_Name,      (ULONG)"Emu68Info WiFi",
+		NP_StackSize, 8192,
+		TAG_DONE))
+	{
+		return ("unknown (no memory)");
+	}
+	
+	for (ticks = 0; !WiFiDone && ticks < WIFI_TIMEOUT; ticks += 5)
+	{
+		Delay(5);
+	}
+	
+	if (!WiFiDone)
+	{
+		/* The process still runs our code: leave it in memory */
+		
+		if (Cli())
+		{
+			Cli()->cli_Module = 0;
+		}
+		
+		return ("unknown (" WIFI_DEVICE " does not answer)");
+	}
+	
+	CopyMem(WiFiAddress, mac, MAC_SIZE);
+	
+	return (WiFiError);
+}
+
+ULONG GetMacAddresses(VOID)
+{
+	ULONG result = RETURN_OK;
+	UBYTE mac[MAC_SIZE], address[MAC_SIZE];
+	CONST_STRPTR why;
+	ULONG i;
+	
+	PrintTitle("Raspberry Pi MAC addresses:");
+	
+	if (!GetTreeAddress("ethernet0", "local-mac-address", mac))
+	{
+		ULONG a = 0, b = 0;
+		
+		if (!MailboxBase)
+		{
+			mbox_init();
+		}
+		
+		if (MailboxBase && mbox_get_board_macaddr(&a, &b))
+		{
+			mac[0] = a >> 24;
+			mac[1] = a >> 16;
+			mac[2] = a >> 8;
+			mac[3] = a;
+			mac[4] = b >> 24;
+			mac[5] = b >> 16;
+		}
+		else
+		{
+			memset(mac, 0, MAC_SIZE);
+		}
+	}
+	
+	if (IsAddress(mac))
+	{
+		PrintAddress("Ethernet", mac);
+	}
+	else
+	{
+		printf("Ethernet       : unknown\n");
+		result = RETURN_WARN;
+	}
+	
+	/* local-bd-address is stored with its last byte first */
+	
+	if (GetTreeAddress("bluetooth", "local-bd-address", address))
+	{
+		for (i = 0; i < MAC_SIZE; i++)
+		{
+			mac[i] = address[MAC_SIZE - 1 - i];
+		}
+		
+		PrintAddress("Bluetooth", mac);
+	}
+	else
+	{
+		printf("Bluetooth      : unknown (not in the device tree)\n");
+	}
+	
+	if (GetTreeAddress("wifi0", "local-mac-address", mac))
+	{
+		PrintAddress("WiFi", mac);
+	}
+	else if (why = GetWiFiAddress(mac))
+	{
+		printf("WiFi           : %s\n", why);
+	}
+	else
+	{
+		PrintAddress("WiFi", mac);
+	}
+	
+	printf("\n");
 	
 	return (result);
 }
